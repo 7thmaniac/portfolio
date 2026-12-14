@@ -1,0 +1,20 @@
+import pytest
+
+
+from config.env import env_bool
+
+@pytest.mark.parametrize("value",["1", "true", "True", "TRUE", "yes", "Yes", "YES", "on", "On", "ON"])
+def test_env_bool_reads_common_true_values(monkeypatch, value):
+    monkeypatch.setenv("FLAG", value)
+    assert env_bool("FLAG") is True
+
+
+@pytest.mark.parametrize("value",["0", "false", "no", "off", ""])
+def test_env_bool_false_for_other_values(monkeypatch, value):
+    monkeypatch.setenv("FLAG", value)
+    assert env_bool("FLAG") is False
+
+
+def test_env_bool_default_when_missing(monkeypatch):
+    monkeypatch.delenv("FLAG", raising=False)
+    assert env_bool("FLAG", default=True) is True 
