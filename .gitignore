@@ -1,9 +1,11 @@
 .venv/
 .penv/
 __pycache__/
+.mypy_cache/
 *.pyc
 .env
 db.sqlite
+db.sqlite3
 .pytest_cache/
 .ruff_cache/
 
