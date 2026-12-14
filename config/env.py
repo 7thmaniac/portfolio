@@ -1,14 +1,23 @@
 """Read configuration from environment variables.
 
-kept separate from settings.py so it has one job (turning environment
+Kept separate from settings.py so it has one job (turning environment
 variables into Python objects) and can be tested on its own.
 """
 
 import os
 
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
-def env_bool(name: str, default: bool = False) -> bool:
+
+def env(name: str, default: str | None = None) -> str | None:
     value = os.getenv(name)
     if value is None:
         return default
-    return value.lower() in {"1", "true", "yes", "on"}
+    return value
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    value = env(name)
+    if value is None:
+        return default
+    return value.lower().strip() in _TRUE_VALUES
