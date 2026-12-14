@@ -3,8 +3,8 @@
 > Single source of truth for this project. Read this first in every new chat or on a new machine.
 > Update it at the end of every session: tick what's done, move **Now**, add decisions with a one-line *why*.
  
-**Last updated:** 2026-12-14 (after mypy commits; Step 1 next)
-**Task files:** one per step in `docs/tasks/` (current: `step-01-restructure.md`)
+**Last updated:** 2026-12-14 (Step 1 done on PC; laptop pull pending; Step 2 next)
+**Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`; in progress: `step-02-uv.md`)
 **Repo:** https://github.com/7thmaniac/portfolio
 **Owner:** Sasank Varanasi
  
@@ -98,17 +98,21 @@ DATABASE_URL=postgres://portfolio:portfolio@localhost:5432/portfolio
  
 ## 4. Repository layout
  
-### Current (before Step 1)
+### Current (after Step 1, commit `f5b18ee`)
 ```
 portfolio/
-├── config/            (__init__, asgi, env.py, settings, urls, wsgi)
-├── tests/             (__init__.py, test_env.py)
-├── manage.py
+├── backend/
+│   ├── config/        (__init__, asgi, env.py, settings, urls, wsgi)
+│   ├── tests/         (__init__.py, test_env.py)
+│   ├── manage.py
+│   ├── pytest.ini · mypy.ini
+│   └── requirements.txt · requirements-dev.txt
+├── docs/              (PROGRESS.md, tasks/step-01-restructure.md)
 ├── docker-compose.yml
-├── pytest.ini · mypy.ini · ruff.toml (if present)
-├── requirements.txt · requirements-dev.txt
-├── .env.example · .gitignore · README.md
-└── .penv/ · .env      (ignored)
+├── .gitattributes · .editorconfig · .gitignore
+├── .env.example · README.md (empty)
+├── .github/modernize/ (VS Code extension runtime files; self-ignored, not ours)
+└── .penv/ · .env · db.sqlite3 · old root caches   (ignored)
 ```
  
 ### Target (after Steps 1–2 and Milestone 3)
@@ -161,15 +165,18 @@ portfolio/
  
 **Git**
 - Commit: code, `pyproject.toml`/requirements, `pytest.ini`, `mypy.ini`, `ruff.toml`, `.gitignore`, `.env.example`, `docs/`.
-- Ignore: `.penv/`, `.venv/`, `.env`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `.vscode/`, `db.sqlite3`.
-- Move files with `git mv` so history follows (`git log --follow <file>`).
+- Ignore: `.penv/`, `.venv/`, `.env`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `.mypy_cache/`, `.vscode/`, `db.sqlite3`.
+- Move files with `git mv` so history follows (`git log --follow <file>`). Keep moves and edits in **separate commits** (rename detection is similarity-based).
+- **Where to run what:** Django tools (`pytest`, `ruff`, `mypy`, `manage.py`) from `backend/`; Git and Docker Compose from the root.
+- Test config, don't eyeball it: `git check-attr text eol -- <file>`, `git check-ignore -v <file>`, `git ls-files --eol <file>`.
+- `git log -4` (with dash) limits count; `git log 4` means revision "4". Press `q` to leave the pager.
  
 ---
  
 ## 6. Command cheat-sheet
  
 ```powershell
-# checks (run from the Django folder: repo root now, backend/ after Step 1)
+# checks (run from backend/)
 pytest                 # all tests
 pytest -v              # one line per test
 ruff check .           # lint
@@ -223,35 +230,33 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - [x] Atomic commits pushed (2026-12-14): `c0d5215` env helpers · `5db3596` strict mypy · `1af2a46` PROGRESS.md
 - [x] Read-only access to `D:\portfolio` granted to Claude for reviews
  
-### Lessons from this session
+### Step 1 — Restructure (2026-12-14, PC)
+- [x] Clean, green baseline confirmed (25 passed · ruff · mypy 9 files · tree clean)
+- [x] `git ls-files` audit found `db.sqlite3` **tracked** (+ `.gitignore` typo `db.sqlite`) → `git rm --cached`, fixed pattern, added `.mypy_cache/` → `4c87da2`
+- [x] Renamed task file `step-01-restructured.md` → `step-01-restructure.md` → `96bea9c`
+- [x] `git mv` Django files into `backend/` (13 × `renamed:`) + `.gitattributes` + `.editorconfig` → `5d83e4d`
+- [x] Checks green from `backend/`: rootdir `backend`, 25 passed · ruff · mypy 9 files · `manage.py check`
+- [x] `git log --follow backend/config/env.py` shows full history (`R100` on the move)
+- [x] Fixed silent config typos found by checking effects → `f5b18ee` (`*.bat eol=crlf`, removed `*.svg binary`, `insert_final_newline`, no spaces in glob)
+- [x] EditorConfig for VS Code extension installed
+- [x] Laptop: `git pull` → `cd backend` → `pytest` (Part H)
+ 
+### Lessons from these sessions
 - Pushed commit message typo (`man()`) left as is — **fix messages before pushing, never rewrite pushed history**; check with `git log --oneline -3` before `git push`.
 - After any auto-fix (`ruff check --fix`), re-run tests before committing.
+- "Working tree clean" ≠ "everything tracked should be tracked" → audit with `git ls-files` before refactors.
+- `.gitignore` never affects already-tracked files (that's how the `db.sqlite` typo hid).
+- Config typos fail **silently** (`eol-crlf`, `inseft_final_newline`) → verify effects with `git check-attr`, like a red/green test.
+- `git log --follow` is a heuristic: empty `env.py` matched empty `README.md` (`C100`), so the last line of its history is a false match. Real history starts at `4a30746`.
+- One command per line in PowerShell (or separate with `;`); VS Code auto-activates `.penv`.
  
 ---
  
 ## 8. Now 🔨
  
-> Detailed checklist for the current step: **`docs/tasks/step-01-restructure.md`**
+> Leftover from Step 1: **laptop** `git pull` → activate `.penv` → `cd backend` → `pytest` (25 passed). Do it the next time you use the laptop.
  
-### 8.1 Step 1 — Restructure into `backend/` + cross-platform files
-- [ ] **A.** Clean, green state: all checks pass; `git status` → "working tree clean"
-- [ ] **B.** `git ls-files` → decide moves (Django stuff → `backend/`; compose, `.gitignore`, README, `.env*` stay)
-- [ ] **C.** `New-Item backend -ItemType Directory`
-- [ ] **C.** `git mv manage.py config tests pytest.ini mypy.ini requirements.txt requirements-dev.txt backend/` (+ `ruff.toml` if tracked)
-- [ ] **C.** `git status` shows only `renamed:` lines
-- [ ] **D.** `cd backend` → `pytest` (25, rootdir backend) · `ruff check .` · `mypy .` · `python manage.py check`
-- [ ] Add at repo root: `.gitattributes` (`* text=auto eol=lf`, `.ps1/.bat` CRLF, images binary)
-- [ ] Add at repo root: `.editorconfig` (utf-8, LF, 4 spaces; 2 for js/ts/json/yaml/css/html) + install VS Code EditorConfig extension
-- [ ] `git add --renormalize .`
-- [ ] **E.** `git add -A` → commit "Move Django project into backend/ for frontend/backend monorepo layout" → push
-- [ ] **E.** `git log --follow --oneline config/env.py` shows old commits
-- [ ] **F.** Laptop: `git pull` → `cd backend` → `pytest`
- 
----
- 
-## 9. Next ⏭️ (in order)
- 
-### Step 2 — uv (reproducible Python environment)
+### 8.1 Step 2 — uv (reproducible Python environment)
 - [ ] Install uv (PC + laptop)
 - [ ] `backend/.python-version` → `3.13`
 - [ ] `backend/pyproject.toml`: project metadata, runtime deps, `[dependency-groups] dev = [...]`
@@ -261,6 +266,11 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - [ ] `uv run pytest` · `uv run ruff check .` · `uv run mypy .`
 - [ ] Remove `requirements*.txt` once everything passes
 - [ ] Laptop: install uv → `git pull` → `uv sync` → `uv run pytest`
+- [ ] Delete old root caches (`.mypy_cache`, `.pytest_cache`, `.ruff_cache`) and `.penv` once `backend/.venv` works
+ 
+---
+ 
+## 9. Next ⏭️ (in order)
  
 ### Step 3 — Finish `config/env.py` (TDD) and wire settings
 - [ ] `env_list(name, default="")` — split on commas, strip, drop empties
@@ -331,6 +341,11 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - **`is None` vs `== None`:** identity can't be overridden; PEP 8.
 - **Static vs runtime checking:** mypy (before running) vs Pydantic (data at runtime) vs uv (environment) — different layers.
 - **Reproducibility:** lockfile + pinned Python + containers + CI on a clean machine.
+- **Safe refactor:** clean + green baseline → one structural change → compare *specific signals* (25 tests, 9 mypy files, rootdir/configfile) → commit.
+- **Committed a file by mistake:** `git rm --cached` + `.gitignore` + commit; if it's a secret, **rotate** it (history still has it). `.gitignore` doesn't apply to tracked files.
+- **Git renames are inferred**, not stored (similarity, default 50%) → keep moves and edits in separate commits. Real example: `--follow` traced empty `env.py` into empty `README.md` (`C100`).
+- **CRLF vs LF:** `/bin/sh^M: bad interpreter` in Linux containers. Diagnose with `cat -A` / `git ls-files --eol`; prevent with `.gitattributes` (storage) + `.editorconfig` (authoring) + CI check.
+- **Config fails silently:** my `.gitattributes`/`.editorconfig` had typos that raised no error; `git check-attr` exposed them (red → fix → green). Test config like code.
  
 ---
  
