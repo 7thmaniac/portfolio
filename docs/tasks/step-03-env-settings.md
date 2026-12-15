@@ -253,7 +253,10 @@ def test_parse_database_url_query_params_become_options():
         "postgresql://neondb_owner:fakepass@ep-example-123456-pooler.us-east-1.aws.neon.tech/neondb"
         "?sslmode=require&channel_binding=require"
     )
-    assert parse_database_url(url)["OPTIONS"] == {"sslmode": "require", "channel_binding": "require"}
+    assert parse_database_url(url)["OPTIONS"] == {
+        "sslmode": "require",
+        "channel_binding": "require",
+    }
 ```
 → 🔴 (`{}`).
  
@@ -265,7 +268,9 @@ Why **all** params: psycopg passes every OPTIONS key to libpq as a connection pa
 ```python
 def test_parse_database_url_decodes_option_values():
     url = "postgresql://alice:s3cret@localhost:5432/shop?options=endpoint%3Dep-example-123456"
-    assert parse_database_url(url)["OPTIONS"] == {"options": "endpoint=ep-example-123456"}
+    assert parse_database_url(url)["OPTIONS"] == {
+        "options": "endpoint=ep-example-123456"
+    }
 ```
 → 🔴 not decoded → 🟢 `dict(parse_qsl(parsed.query))` (splits on the first `=` only, decodes `%XX`/`+`). Neon documents `options=endpoint%3D…` for old clients.
 Note: the guard was widened to `_POSTGRES_SCHEMES` during D3, so D5/D6 pass immediately → prove each by breaking the guard.
@@ -341,14 +346,16 @@ git commit -m "Add parse_database_url helper"
 **E1 — Edit `config/settings.py`.** Replace everything from `from pathlib import Path` down to (and including) `ALLOWED_HOSTS: list[str] = []` with:
 ```python
 from pathlib import Path
- 
+
 from config.env import env, env_bool, env_list, parse_database_url
- 
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
- 
- 
-SECRET_KEY = env("DJANGO_SECRET_KEY", default="django-insecure-dev-only-not-for-production")
+
+
+SECRET_KEY = env(
+    "DJANGO_SECRET_KEY", default="django-insecure-dev-only-not-for-production"
+)
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1")
 ```
@@ -358,7 +365,10 @@ Replace the whole `DATABASES = {…}` block with:
 ```python
 DATABASES = {
     "default": parse_database_url(
-        env("DATABASE_URL", default="postgres://portfolio:portfolio@localhost:5432/portfolio")
+        env(
+            "DATABASE_URL",
+            default="postgres://portfolio:portfolio@localhost:5432/portfolio",
+        )
     ),
 }
 ```

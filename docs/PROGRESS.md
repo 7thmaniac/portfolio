@@ -3,8 +3,8 @@
 > Single source of truth for this project. Read this first in every new chat or on a new machine.
 > Update it at the end of every session: tick what's done, move **Now**, add decisions with a one-line *why*.
  
-**Last updated:** 2026-12-15 (Step 3 done on PC; Step 4 next)
-**Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`, `step-02-uv.md`, `step-03-env-settings.md`; next: `step-04-docker.md`, to be written) · testing checklist: `docs/testing-map.md`
+**Last updated:** 2026-12-15 (Step 3 done on PC + laptop; Step 4 task file written)
+**Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`, `step-02-uv.md`, `step-03-env-settings.md`; in progress: `step-04-docker.md`) · testing checklist: `docs/testing-map.md`
 **Repo:** https://github.com/7thmaniac/portfolio
 **Owner:** Sasank Varanasi
  
@@ -314,7 +314,8 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
  
  
 ### 8.1 Step 4 — Backend in Docker
-- [ ] Write `docs/tasks/step-04-docker.md` first (scope in §9 below)
+- [x] Write `docs/tasks/step-04-docker.md` first (scope in §9 below)
+- [ ] Work through it on PC (Parts A–I), then laptop (Part J)
  
 ---
  
