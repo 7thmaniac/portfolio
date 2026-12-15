@@ -1,7 +1,7 @@
 # Step 2 — uv: reproducible Python environment
  
 > Task file for one step. The big picture lives in `docs/PROGRESS.md`.
-> Status: **Done on PC** (laptop Part I pending) · Started: 2026-12-14 · Finished: 2026-12-14
+> Status: **Done** (PC + laptop) · Started: 2026-12-14 · Finished: 2026-12-14
 > Commits: `c4317fe` docs · `eb769ce` pyproject + uv.lock · `b7c9d39` config → pyproject · `6872e6b` remove requirements
  
 ---
@@ -239,14 +239,14 @@ Get-Content .python-version
 - [x] Claude reads `D:\portfolio` (read-only): `pyproject.toml`, `uv.lock` markers, `.python-version`, no `.ini`/`requirements` files, `.penv` gone
  
 ### Part H — Update docs and commit
-- [ ] Copy this file to `docs/tasks/step-02-uv.md` in the repo; update `docs/PROGRESS.md` (stack table: uv version; §3 activation → `uv run`; §6 cheat-sheet; tick Step 2)
-- [ ] `git commit -m "Docs: Step 2 (uv) done"` → `git push`
+- [x] Copy this file to `docs/tasks/step-02-uv.md` in the repo; update `docs/PROGRESS.md` (stack table: uv version; §3 activation → `uv run`; §6 cheat-sheet; tick Step 2)
+- [x] `git commit -m "Docs: Step 2 (uv) done"` → `git push`
  
 ### Part I — Laptop (next time you use it)
-- [ ] Install uv (Part B) → `cd E:\portfolio` → `git pull`
-- [ ] `cd backend` → `uv sync` → `uv run pytest` → 25 passed
-- [ ] VS Code interpreter → `E:\portfolio\backend\.venv\Scripts\python.exe` → delete `E:\portfolio\.penv`
-- [ ] Laptop has Python 3.13.14; `.python-version` says `3.13`, so it's fine. (uv can also install its own: `uv python install 3.13`.)
+- [x] Install uv (Part B) → `cd E:\portfolio` → `git pull`
+- [x] `cd backend` → `uv sync` → `uv run pytest` → 25 passed
+- [x] VS Code interpreter → `E:\portfolio\backend\.venv\Scripts\python.exe` → delete `E:\portfolio\.penv`
+- [x] Laptop has Python 3.13.14; `.python-version` says `3.13`, so it's fine. (uv can also install its own: `uv python install 3.13`.)
  
 ## 6. Done when
  
@@ -277,7 +277,7 @@ Get-Content .python-version
  
 ## 9. Notes / issues during this step
  
-- uv version on PC: **0.13.15** · on laptop: ______
+- uv version on PC: **0.13.15** · on laptop: installed 2026-12-14 (Part I done: `uv sync`, 25 passed, `.penv` removed)
 - `UV_LINK_MODE=copy` set as a User env var on PC (uv cache on `C:`, project on `D:`). `[Environment]::SetEnvironmentVariable(..., "User")` saves it for **new** processes; `$env:X = ...` sets the current terminal only.
 - `uv python list` warned about a broken Chocolatey shim `C:\ProgramData\chocolatey\bin\python3.13.exe` → `c:\python313\python.exe` (deleted; most likely replaced by the 3.13.17 install). Fixed in an **admin** shell with `choco uninstall python python3 python313 -n --skip-autouninstaller -y` (3/3). A first non-admin try with `--force-dependencies` failed with "Access denied" (nothing changed) and would also have pulled in `vcredist2015` → **name exact targets; avoid flags that widen scope.**
 - `uv lock`: 25 packages (24 installed + the project itself, not installed because there's no `[build-system]`).

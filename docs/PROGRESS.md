@@ -3,7 +3,7 @@
 > Single source of truth for this project. Read this first in every new chat or on a new machine.
 > Update it at the end of every session: tick what's done, move **Now**, add decisions with a one-line *why*.
  
-**Last updated:** 2026-12-14 (Steps 1–2 done on PC; laptop pending for both; Step 3 next)
+**Last updated:** 2026-12-14 (Steps 1–2 done on PC and laptop; Step 3 next)
 **Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`, `step-02-uv.md`; next: `step-03-env-settings.md`, to be written)
 **Repo:** https://github.com/7thmaniac/portfolio
 **Owner:** Sasank Varanasi
@@ -63,8 +63,8 @@ A **storefront-style portfolio** (think Amazon browsing) for Sasank Varanasi, SD
 | --- | --- | --- |
 | Repo path | `D:\portfolio` | `E:\portfolio` |
 | Python | 3.13.17 (user install, no per-user `py` launcher; uses existing all-users launcher) | 3.13.14 |
-| uv | 0.13.15; `UV_LINK_MODE=copy` (User env var) | not installed yet |
-| Virtualenv | `backend\.venv` (uv; prompt `(portfolio-backend)`) | `.penv` at repo root (until Step 2 Part I) |
+| uv | 0.13.15; `UV_LINK_MODE=copy` (User env var) | 0.13.x; `UV_LINK_MODE=copy` |
+| Virtualenv | `backend\.venv` (uv; prompt `(portfolio-backend)`) | `backend\.venv` (uv) |
 | Docker | Desktop 4.41.2 / Engine 28.1.1 | Desktop (same major) |
 | Shell | PowerShell in VS Code | PowerShell in VS Code |
  
@@ -251,7 +251,7 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - [x] `git log --follow backend/config/env.py` shows full history (`R100` on the move)
 - [x] Fixed silent config typos found by checking effects → `f5b18ee` (`*.bat eol=crlf`, removed `*.svg binary`, `insert_final_newline`, no spaces in glob)
 - [x] EditorConfig for VS Code extension installed
-- [ ] Laptop: superseded by Step 2 Part I (`git pull` → install uv → `uv sync` → `uv run pytest`)
+- [x] Laptop: done via Step 2 Part I (`git pull` → uv → `uv sync` → `uv run pytest`)
  
 ### Step 2 — uv (2026-12-14, PC)
 - [x] Baseline green; docs committed separately first → `c4317fe`
@@ -264,7 +264,7 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - [x] `requirements*.txt` removed → `6872e6b`; pushed
 - [x] VS Code interpreter → `backend\.venv`; `.penv`, all old caches and `db.sqlite3` deleted
 - [x] Final proof from clean caches: 25 passed · ruff clean · mypy 9 files · `manage.py check` clean
-- [ ] Laptop: Part I
+- [x] Laptop (Part I): uv installed, `git pull`, `uv sync` (Python 3.13.14), 25 passed, interpreter → `backend\.venv`, `.penv` deleted
  
 ### Lessons from these sessions
 - Pushed commit message typo (`man()`) left as is — **fix messages before pushing, never rewrite pushed history**; check with `git log --oneline -3` before `git push`.
@@ -282,8 +282,6 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 ---
  
 ## 8. Now 🔨
- 
-> Leftover: **laptop** = Step 2 Part I (install uv → `git pull` → `cd backend` → `uv sync` → `uv run pytest` → 25 passed → VS Code interpreter → delete `.penv`). Do it the next time you use the laptop.
  
 ### 8.1 Step 3 — Finish `config/env.py` (TDD) and wire settings
 - [ ] Write `docs/tasks/step-03-env-settings.md` first (scope in §9 below)
@@ -377,7 +375,6 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 ## 13. Open questions
  
 - [ ] Final domain name (check `sasankvaranasi.dev` / `.com` on Porkbun)
-- [ ] Laptop: Step 2 Part I (uv install, `uv sync`, delete `.penv`)
 - [ ] Is the EditorConfig extension adding final newlines on save? (`pyproject.toml` was saved without one)
 - [ ] Which project gets the first live demo after MediaWorks?
  
