@@ -3,8 +3,8 @@
 > Single source of truth for this project. Read this first in every new chat or on a new machine.
 > Update it at the end of every session: tick what's done, move **Now**, add decisions with a one-line *why*.
  
-**Last updated:** 2026-12-14 (Steps 1–2 done on PC and laptop; Step 3 next)
-**Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`, `step-02-uv.md`; next: `step-03-env-settings.md`, to be written)
+**Last updated:** 2026-12-15 (Step 3 done on PC; Step 4 next)
+**Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`, `step-02-uv.md`, `step-03-env-settings.md`; next: `step-04-docker.md`, to be written) · testing checklist: `docs/testing-map.md`
 **Repo:** https://github.com/7thmaniac/portfolio
 **Owner:** Sasank Varanasi
  
@@ -19,6 +19,7 @@ A **storefront-style portfolio** (think Amazon browsing) for Sasank Varanasi, SD
 - Every project lives in **its own GitHub repo** and deploys separately; this repo is the **hub** (storefront).
 - All projects share **one header and look** (shared header component + design tokens), so the whole thing feels like one product.
 - Secondary goal: **learn and recall software engineering concepts** while building, and turn each step into interview stories.
+- **Product vision (2026-12-15):** this is a real product, not a hobby site: (1) showcase of my projects, and (2) a **paid learning platform** where learners practise real production-environment issues (DNS, failover, crash loops, disk pressure…) in isolated sandboxes. Treated as the same product as the earlier "community learning platform" idea. Time is not the constraint; quality and realism are.
  
 ### Success criteria
 - [ ] Live at my own domain (`sasankvaranasi.dev` or similar), fast, with working link previews on LinkedIn/Slack.
@@ -40,7 +41,7 @@ A **storefront-style portfolio** (think Amazon browsing) for Sasank Varanasi, SD
 | Backend hosting | Render (web service) | free tier | Free; keep-awake ping on `/healthz` |
 | Frontend hosting | Vercel | free (Hobby) | Native Next.js support; static pages never sleep |
 | DB driver | psycopg 3 (`psycopg[binary]`) | 3.3.10 | Modern driver; binary wheels on Windows |
-| Config | python-dotenv + own `config/env.py` | python-dotenv 1.2.4 | 12-factor config; `env.py` hand-built for learning |
+| Config | own `config/env.py` reading **only** the process environment | — | 12-factor; the app never knows the source. Runner injects now (`uv run --env-file`), Vault from Step 4b, Vault + External Secrets in all clusters. python-dotenv removed 2026-12-15. |
 | Package/env manager | uv | **0.13.15** (PC) | Universal lockfile with hashes, installs Python itself, `sync` removes drift, fast |
 | Lint/format | ruff | 0.17.7 | One fast tool for lint + format + import sorting |
 | Types | mypy strict + django-stubs | mypy **1.19.x** + django-stubs **5.2.9** (must match Django 5.2) | Catches type bugs before running |
@@ -66,6 +67,8 @@ A **storefront-style portfolio** (think Amazon browsing) for Sasank Varanasi, SD
 | uv | 0.13.15; `UV_LINK_MODE=copy` (User env var) | 0.13.x; `UV_LINK_MODE=copy` |
 | Virtualenv | `backend\.venv` (uv; prompt `(portfolio-backend)`) | `backend\.venv` (uv) |
 | Docker | Desktop 4.41.2 / Engine 28.1.1 | Desktop (same major) |
+| RAM | 32 GB (dev) | 64 GB (staging VMs, ~32 GB used) |
+| Windows | ? | Assumed Pro/Enterprise → Hyper-V (verify with `winver`) |
 | Shell | PowerShell in VS Code | PowerShell in VS Code |
  
 ### Run things (no activation needed)
@@ -77,15 +80,18 @@ uv run pytest                         # uv run <cmd> uses backend\.venv
 VS Code interpreter: `backend\.venv\Scripts\python.exe` (it auto-activates `(portfolio-backend)` in new terminals; harmless).
  
 ### Local `.env` (never committed; template is `.env.example`)
+Django does **not** read it. Docker Compose reads it for `POSTGRES_*`; pass it to Django only on purpose: `uv run --env-file ../.env …` (forward slashes; uv drops backslashes). With no env at all, the safe defaults in `settings.py` match this file, so plain `uv run …` works locally.
 ```
 DJANGO_SECRET_KEY=dev-only-change-me
 DJANGO_DEBUG=true
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 POSTGRES_USER=portfolio
-POSTGRES_PASSWORD=portfolio            # each machine's local DB can differ
+POSTGRES_PASSWORD=portfolio
 POSTGRES_DB=portfolio
 DATABASE_URL=postgres://portfolio:portfolio@localhost:5432/portfolio
 ```
+- No `$` in values (Compose interpolates `$name`), or quote them.
+- VS Code: `.vscode/settings.json` → `"python.terminal.useEnvFile": false` (otherwise every terminal gets `.env` injected).
  
 ### Neon (production DB)
 - Organization: **Sasank** · Project: **portfolio** · Branch: **production** · Database: **neondb**
@@ -100,17 +106,17 @@ DATABASE_URL=postgres://portfolio:portfolio@localhost:5432/portfolio
  
 ## 4. Repository layout
  
-### Current (after Step 2, commit `6872e6b`)
+### Current (after Step 3, commit `435b583`)
 ```
 portfolio/
 ├── backend/
-│   ├── config/        (__init__, asgi, env.py, settings, urls, wsgi)
-│   ├── tests/         (__init__.py, test_env.py)
+│   ├── config/        (__init__, asgi, env.py, settings, urls, views.py, wsgi)
+│   ├── tests/         (__init__.py, test_env.py, test_healthz.py)
 │   ├── manage.py
 │   ├── pyproject.toml (deps, dev group, pytest + mypy + django-stubs config)
 │   ├── uv.lock · .python-version (3.13)
 │   └── .venv/         (ignored)
-├── docs/              (PROGRESS.md, tasks/step-01-restructure.md, tasks/step-02-uv.md)
+├── docs/              (PROGRESS.md, testing-map.md, tasks/step-01…03)
 ├── docker-compose.yml
 ├── .gitattributes · .editorconfig · .gitignore
 ├── .env.example · README.md (empty)
@@ -148,6 +154,7 @@ portfolio/
 **Process**
 - **TDD**: one test → 🔴 red (watch it fail) → 🟢 green (least code) → 🔵 refactor (tests stay green).
 - A test that passes immediately: keep it as a regression guard, but **prove it can fail** (break the code on purpose).
+- **Full scope on every topic:** when a step touches a topic (testing, secrets, Docker, CI…), cover all its varieties and scenarios, not only what the step needs. Testing checklist: `docs/testing-map.md`.
 - **All checks pass before every commit:** `uv run pytest` · `uv run ruff check .` · `uv run mypy .` (run them *before* `git commit`, not after)
 - **Small commits**; **formatting commits separate from logic commits**.
 - Commit message = what changed (+ why if not obvious).
@@ -266,7 +273,26 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - [x] Final proof from clean caches: 25 passed · ruff clean · mypy 9 files · `manage.py check` clean
 - [x] Laptop (Part I): uv installed, `git pull`, `uv sync` (Python 3.13.14), 25 passed, interpreter → `backend\.venv`, `.penv` deleted
  
+### Step 3 — env helpers + settings + /healthz (2026-12-14/15, PC)
+- [x] Working copies CRLF → `git rm --cached -r -q .` + `git reset --hard` → LF on disk
+- [x] `env_list` (strip, drop blanks, missing → default, empty ignores default) → `1e47f1d`
+- [x] `parse_database_url` → `DatabaseConfig` TypedDict; `urlsplit`, `unquote`, `parse_qsl`, both schemes, `ValueError` without the URL → `d985872`
+- [x] `env()` `@overload` (str default → `str`) → `fa64d80`
+- [x] `settings.py` reads only the environment: `SECRET_KEY`, `DEBUG` (default **False**), `ALLOWED_HOSTS`, `DATABASES` via `DATABASE_URL`; `rest_framework` added → `1a7340a`
+- [x] **No `.env` loading in the app**; `python-dotenv` removed → `fa9f1e6`
+- [x] Docker Postgres: volume recreated with `portfolio` password; 18 migrations `[X]`; 10 tables; no SQLite
+- [x] `/healthz`: `JsonResponse`, `@require_safe` (GET/HEAD; POST → 405), zero DB queries (tested) → `ad17ac0`
+- [x] `.env.example` = safe defaults → `435b583`
+- [x] Final: **51 passed** · ruff · mypy **11** files · `manage.py check`
+- [ ] Laptop (Part J): `git pull`, line endings, `.vscode` useEnvFile, recreate volume, `migrate`, 51 passed
+ 
 ### Lessons from these sessions
+- Read the red: `client.post("healthz")` (no `/`) failed `404 == 405`, not the predicted `200 == 405`; a red for the wrong reason proves nothing.
+- Triangulate to kill overfitted greens (`item != " "`); transform before filtering.
+- Linters find invisible bugs: ruff F811 (duplicate test name → shadowed test never ran), mypy `[return-value]` (`return default` copied from `env_bool`).
+- Hidden config sources: an editor setting injected `.env` into every terminal. Check process → User → Machine → tool → editor.
+- `POSTGRES_PASSWORD` only applies when the volume is first created.
+- Tools differ on paths: uv `--env-file` drops backslashes → use forward slashes.
 - Pushed commit message typo (`man()`) left as is — **fix messages before pushing, never rewrite pushed history**; check with `git log --oneline -3` before `git push`.
 - After any auto-fix (`ruff check --fix`), re-run tests before committing.
 - "Working tree clean" ≠ "everything tracked should be tracked" → audit with `git ls-files` before refactors.
@@ -283,26 +309,24 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
  
 ## 8. Now 🔨
  
-### 8.1 Step 3 — Finish `config/env.py` (TDD) and wire settings
-- [ ] Write `docs/tasks/step-03-env-settings.md` first (scope in §9 below)
+ 
+### 8.1 Step 4 — Backend in Docker
+- [ ] Write `docs/tasks/step-04-docker.md` first (scope in §9 below)
  
 ---
  
 ## 9. Next ⏭️ (in order)
  
-### Step 3 — Finish `config/env.py` (TDD) and wire settings
-- [ ] `env_list(name, default="")` — split on commas, strip, drop empties
-- [ ] `parse_database_url(url)` — `postgres`/`postgresql` only (else `ValueError`); ENGINE, NAME, USER, PASSWORD (`unquote`), HOST, PORT (`""` if absent), OPTIONS from **all** query params
-- [ ] Tests: local URL, encoded password (`%40`→`@`), Neon URL with `sslmode` + `channel_binding`, missing port, non-postgres rejected
-- [ ] `settings.py`: `load_dotenv(BASE_DIR.parent / ".env")`; `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASES` via helpers; add `rest_framework`
-- [ ] Safe local defaults so the app runs without `.env`
-- [ ] `python manage.py migrate` against Docker Postgres
-- [ ] `/healthz` view (liveness, **zero DB queries**) + test with `CaptureQueriesContext`
- 
 ### Step 4 — Backend in Docker
 - [ ] `backend/Dockerfile`: multi-stage, uv, non-root user, `.dockerignore` (incl. `.venv`, `.penv`)
 - [ ] Compose `backend` service: depends on `db` healthy, runs migrations, hot reload via bind mount of source code
 - [ ] `docker compose up` → `http://localhost:8000/healthz` → `{"status": "ok"}`
+- [ ] Container healthcheck hits `/healthz`
+ 
+### Step 4b — Vault (Community) in Compose
+- [ ] Vault service in Compose (dev mode first, then file/raft storage + unseal to learn sealing)
+- [ ] KV v2 secrets for `DJANGO_SECRET_KEY`, `DATABASE_URL`; policy + AppRole for the backend
+- [ ] Inject into the backend's environment from outside the app (app code unchanged); `.env` no longer needed for Django
  
 ### Step 5 — CI (GitHub Actions)
 - [ ] `.github/workflows/ci.yml`: checkout → install uv → `uv sync` → ruff → mypy → pytest (with Postgres 18 service) → `docker build`
@@ -332,6 +356,33 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 | M9 | `portfolio.yaml` manifest per project repo → storefront sync | Single source of truth, automation |
  
 **Scope rule:** ship a minimal live version (home, project list, project page, experience) as early as possible; iterate after. **Keep applying to jobs throughout.**
+ 
+### Environments and platform stack (decided 2026-12-15)
+All work-stack technologies are **in**, used inside this product (not a separate 7-server replica). Real **dev / staging / prod**, like a real company.
+ 
+| Environment | Where | Runs | Deployed when |
+| --- | --- | --- | --- |
+| **dev** | PC: Docker Compose (daily coding) + one **k3s VM** | app + Postgres + Vault | push to a feature branch |
+| **staging** | Laptop VMs (Hyper-V assumed; VirtualBox if Windows Home): **kubeadm** (1 control plane ~4 GB + 3 workers ~6 GB) with **Calico**, **MetalLB**, **Longhorn**, **Argo CD**, **AWX**; **Patroni** + etcd on 3 small DB VMs (~2 GB) | full prod-like stack | merge to `main` (Argo CD pulls from Git: no inbound access needed) |
+| **prod** | Public. **Assumption:** Kubernetes on VMs, deployed by Argo CD like staging; provider decided at M7 (paid once subscriptions launch; free path OK for the showcase before that) | same manifests as staging | Git tag / release |
+ 
+| Technology | Job in the product | When |
+| --- | --- | --- |
+| Docker / Compose | dev environment | Step 4 |
+| Vault (Community) | all secrets; app reads env vars via `config/env.py`; in-cluster via External Secrets Operator | Step 4b → cluster |
+| GitHub Actions | lint · types · tests · build image → GHCR | Step 5 |
+| Ansible + AWX | build and harden the VMs (firewalld, SELinux, chrony); AWX runs the playbooks | infra phase 1 |
+| kubeadm + Calico + MetalLB | staging/prod cluster; NetworkPolicy (e.g. only backend → Postgres); LoadBalancer IPs | infra phase 1 |
+| k3s | dev cluster | infra phase 1 |
+| Longhorn | replicated persistent volumes (3 workers) | infra phase 2 |
+| Patroni + etcd | Postgres HA with automatic failover (staging; prod TBD vs Neon) | infra phase 2 |
+| Argo CD | GitOps deploys to every environment | infra phase 2 |
+| Prometheus + Grafana | metrics and dashboards (Django `/metrics`, nodes, Postgres) | infra phase 3 |
+| Sentry | error tracking (Django, Next.js) | M6–M7 |
+ 
+**Learning platform (later milestones):** accounts + subscriptions (Stripe) · per-learner isolated sandboxes (namespace + NetworkPolicy + ResourceQuota, or virtual clusters) · scenario injection (break DNS, kill Patroni primary, fill disk, crash-loop pods — DRTL incidents as lessons) · progress tracking · strict isolation of learner workloads.
+ 
+**Order rule:** app Steps 3–7 continue first; infra phases run alongside after Step 5, so every app change already has CI.
  
 ---
  
@@ -369,12 +420,21 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - **Config precedence:** `pytest.ini`/`mypy.ini` silently beat `pyproject.toml`; proved the switch with pytest's `configfile:` line and a red → green mypy run.
 - **App vs library packaging:** no `[build-system]` for a deployed app; dependency groups (PEP 735) keep dev tools out of production.
 - **Scoped cleanup:** checked what a Chocolatey uninstall would *match* before running it; exact targets, no scope-widening flags.
+- **Config source inversion:** app reads only env vars; the source (runner, Vault, External Secrets) is swappable without code changes. Real env beats `--env-file` (verified).
+- **Hidden config source debugging:** `.vscode` `useEnvFile` injected `.env` into terminals; found by checking each layer.
+- **Liveness without dependencies:** `/healthz` has a test that fails if anyone adds a DB query (guard-rail test); GET/HEAD only.
+- **Typing:** `@overload` (return type depends on argument), `TypedDict` for fixed-key dicts, narrowing with `is None`.
+- **Test design:** one behavior per test, triangulation, equivalence partitioning, mutation checks, red for the right reason.
+- **URL parsing:** `urlsplit` + `unquote` + `parse_qsl` instead of `split()`; never put the URL (password) in an error.
  
 ---
  
 ## 13. Open questions
  
 - [ ] Final domain name (check `sasankvaranasi.dev` / `.com` on Porkbun)
+- [x] **Secrets manager → Vault** (matches DRTL at work; see §10 work-stack table). Prod sync method still open (M7).
+- [ ] **Secrets manager notes** (raised 2026-12-15): wants HashiCorp Vault for secrets now and later. HCP Vault Secrets (free SaaS) is gone (EOL 2026-07-01). Options: Vault Community (BSL, free self-hosted) · OpenBao (MPL fork, same CLI/API) · Infisical (MIT core, free cloud ≤5 identities) · AWS SSM Parameter Store (standard params free) · SOPS (encrypted files in Git). Design rule either way: app keeps reading env vars via `env.py`; the secret store *fills* the environment. Local placement: likely Step 4b (after backend is in Docker). Prod: decide at M7.
+ 
 - [ ] Is the EditorConfig extension adding final newlines on save? (`pyproject.toml` was saved without one)
 - [ ] Which project gets the first live demo after MediaWorks?
  
