@@ -1,6 +1,6 @@
 import pytest
 
-from config.env import env, env_bool, env_list
+from config.env import env, env_bool, env_list, parse_database_url
 
 
 @pytest.mark.parametrize(
@@ -95,3 +95,63 @@ def test_env_list_returns_default_when_missing(monkeypatch):
 def test_env_list_empty_value_ignores_default(monkeypatch):
     monkeypatch.setenv("ITEMS", "")
     assert env_list("ITEMS", default="x") == []
+
+
+def test_parse_database_url_local():
+    assert parse_database_url("postgres://alice:s3cret@localhost:5432/shop") == {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": "shop",
+        "USER": "alice",
+        "PASSWORD": "s3cret",
+        "HOST": "localhost",
+        "PORT": "5432",
+        "OPTIONS": {},
+    }
+
+
+def test_parse_database_url_unquotes_password():
+    url = "postgres://alice:p%40ss%3Aword@localhost:5432/shop"
+    assert parse_database_url(url)["PASSWORD"] == "p@ss:word"
+
+
+def test_parse_database_url_query_params_become_options():
+    url = (
+        "postgresql://neondb_owner:fakepass@ep-example-123456-pooler.us-east-1.aws.neon.tech/neondb"
+        "?sslmode=require&channel_binding=require"
+    )
+    assert parse_database_url(url)["OPTIONS"] == {
+        "sslmode": "require",
+        "channel_binding": "require",
+    }
+
+
+def test_parse_database_url_decodes_option_values():
+    url = "postgresql://alice:s3cret@localhost:5432/shop?options=endpoint%3Dep-example-123456"
+    assert parse_database_url(url)["OPTIONS"] == {
+        "options": "endpoint=ep-example-123456"
+    }
+
+
+def test_parse_database_url_missing_port_is_empty_string():
+    url = "postgres://alice:s3cret@localhost/shop"
+    assert parse_database_url(url)["PORT"] == ""
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql"])
+def test_parse_database_url_accepts_postgres_schemes(scheme):
+    url = f"{scheme}://alice:s3cret@localhost:5432/shop"
+    assert parse_database_url(url)["ENGINE"] == "django.db.backends.postgresql"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        pytest.param("mysql://alice:s3cret@localhost:3306/shop", id="mysql"),
+        pytest.param("sqlite:///db.sqlite3", id="sqlite"),
+        pytest.param("https://alice:s3cret@example.com/shop", id="https"),
+    ],
+)
+def test_parse_database_url_rejects_other_schemes(url):
+    with pytest.raises(ValueError, match="scheme") as excinfo:
+        parse_database_url(url)
+    assert "s3cret" not in str(excinfo.value)
