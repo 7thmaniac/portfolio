@@ -3,8 +3,8 @@
 > Single source of truth for this project. Read this first in every new chat or on a new machine.
 > Update it at the end of every session: tick what's done, move **Now**, add decisions with a one-line *why*.
  
-**Last updated:** 2026-12-14 (Step 1 done on PC; laptop pull pending; Step 2 next)
-**Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`; in progress: `step-02-uv.md`)
+**Last updated:** 2026-12-14 (Steps 1–2 done on PC; laptop pending for both; Step 3 next)
+**Task files:** one per step in `docs/tasks/` (done: `step-01-restructure.md`, `step-02-uv.md`; next: `step-03-env-settings.md`, to be written)
 **Repo:** https://github.com/7thmaniac/portfolio
 **Owner:** Sasank Varanasi
  
@@ -39,10 +39,10 @@ A **storefront-style portfolio** (think Amazon browsing) for Sasank Varanasi, SD
 | Database (prod) | Neon (serverless Postgres) | **18.7**, AWS **us-east-1** (N. Virginia) | Free tier, no expiry, scale-to-zero |
 | Backend hosting | Render (web service) | free tier | Free; keep-awake ping on `/healthz` |
 | Frontend hosting | Vercel | free (Hobby) | Native Next.js support; static pages never sleep |
-| DB driver | psycopg 3 (`psycopg[binary]`) | 3.3.9 | Modern driver; binary wheels on Windows |
+| DB driver | psycopg 3 (`psycopg[binary]`) | 3.3.10 | Modern driver; binary wheels on Windows |
 | Config | python-dotenv + own `config/env.py` | python-dotenv 1.2.4 | 12-factor config; `env.py` hand-built for learning |
-| Package/env manager | uv (planned, Step 2) | — | Lockfile with hashes, installs Python itself, fast |
-| Lint/format | ruff | 0.17.6 | One fast tool for lint + format + import sorting |
+| Package/env manager | uv | **0.13.15** (PC) | Universal lockfile with hashes, installs Python itself, `sync` removes drift, fast |
+| Lint/format | ruff | 0.17.7 | One fast tool for lint + format + import sorting |
 | Types | mypy strict + django-stubs | mypy **1.19.x** + django-stubs **5.2.9** (must match Django 5.2) | Catches type bugs before running |
 | Tests | pytest + pytest-django | 9.2.0 / 4.14.0 | Readable tests, fixtures, parametrize |
 | Repo layout | Monorepo: `backend/` + `frontend/` | — | One product, two apps; other projects stay in separate repos |
@@ -63,16 +63,18 @@ A **storefront-style portfolio** (think Amazon browsing) for Sasank Varanasi, SD
 | --- | --- | --- |
 | Repo path | `D:\portfolio` | `E:\portfolio` |
 | Python | 3.13.17 (user install, no per-user `py` launcher; uses existing all-users launcher) | 3.13.14 |
-| Virtualenv | `.penv` at repo root (moves to `backend/` with uv) | `.penv` at repo root |
+| uv | 0.13.15; `UV_LINK_MODE=copy` (User env var) | not installed yet |
+| Virtualenv | `backend\.venv` (uv; prompt `(portfolio-backend)`) | `.penv` at repo root (until Step 2 Part I) |
 | Docker | Desktop 4.41.2 / Engine 28.1.1 | Desktop (same major) |
 | Shell | PowerShell in VS Code | PowerShell in VS Code |
  
-### Activate the environment (every new terminal)
+### Run things (no activation needed)
 ```powershell
-cd D:\portfolio                       # E:\portfolio on laptop
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-.\.penv\Scripts\Activate.ps1          # prompt must show (.penv)
+cd D:\portfolio\backend               # E:\portfolio\backend on laptop
+uv sync                               # make .venv match uv.lock exactly
+uv run pytest                         # uv run <cmd> uses backend\.venv
 ```
+VS Code interpreter: `backend\.venv\Scripts\python.exe` (it auto-activates `(portfolio-backend)` in new terminals; harmless).
  
 ### Local `.env` (never committed; template is `.env.example`)
 ```
@@ -98,21 +100,22 @@ DATABASE_URL=postgres://portfolio:portfolio@localhost:5432/portfolio
  
 ## 4. Repository layout
  
-### Current (after Step 1, commit `f5b18ee`)
+### Current (after Step 2, commit `6872e6b`)
 ```
 portfolio/
 ├── backend/
 │   ├── config/        (__init__, asgi, env.py, settings, urls, wsgi)
 │   ├── tests/         (__init__.py, test_env.py)
 │   ├── manage.py
-│   ├── pytest.ini · mypy.ini
-│   └── requirements.txt · requirements-dev.txt
-├── docs/              (PROGRESS.md, tasks/step-01-restructure.md)
+│   ├── pyproject.toml (deps, dev group, pytest + mypy + django-stubs config)
+│   ├── uv.lock · .python-version (3.13)
+│   └── .venv/         (ignored)
+├── docs/              (PROGRESS.md, tasks/step-01-restructure.md, tasks/step-02-uv.md)
 ├── docker-compose.yml
 ├── .gitattributes · .editorconfig · .gitignore
 ├── .env.example · README.md (empty)
 ├── .github/modernize/ (VS Code extension runtime files; self-ignored, not ours)
-└── .penv/ · .env · db.sqlite3 · old root caches   (ignored)
+└── .env               (ignored)
 ```
  
 ### Target (after Steps 1–2 and Milestone 3)
@@ -145,7 +148,7 @@ portfolio/
 **Process**
 - **TDD**: one test → 🔴 red (watch it fail) → 🟢 green (least code) → 🔵 refactor (tests stay green).
 - A test that passes immediately: keep it as a regression guard, but **prove it can fail** (break the code on purpose).
-- **All checks pass before every commit:** `pytest` · `ruff check .` · `mypy .`
+- **All checks pass before every commit:** `uv run pytest` · `uv run ruff check .` · `uv run mypy .` (run them *before* `git commit`, not after)
 - **Small commits**; **formatting commits separate from logic commits**.
 - Commit message = what changed (+ why if not obvious).
 - `git pull` before starting on either machine; push when stopping.
@@ -159,12 +162,14 @@ portfolio/
  
 **Windows gotchas (learned the hard way)**
 - Never create files with `echo > file` or `> file` in PowerShell → **UTF-16**, Python can't read it. Use `New-Item file -ItemType File` or VS Code.
-- `pip freeze` → use `pip freeze | Out-File -Encoding ascii requirements.txt` (until uv replaces it).
+- No more `pip`/`requirements.txt`: `uv add <pkg>` / `uv add --dev <pkg>`; if a platform needs a requirements file, generate it with `uv export`.
+- New user env vars and PATH changes only reach **newly started** programs → restart VS Code; `$env:X = ...` for the current terminal only.
+- `&` runs a quoted path (`& "C:\...\python.exe" --version`); never two commands on one line without `;`. Use Tab completion for long paths.
 - psql output stuck in a pager → press `q`; or add `-P pager=off`.
 - `--mount type=bind` needs the host folder to exist; `-v` creates it.
  
 **Git**
-- Commit: code, `pyproject.toml`/requirements, `pytest.ini`, `mypy.ini`, `ruff.toml`, `.gitignore`, `.env.example`, `docs/`.
+- Commit: code, `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`, `.env.example`, `docs/`. Never edit `uv.lock` by hand.
 - Ignore: `.penv/`, `.venv/`, `.env`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `.mypy_cache/`, `.vscode/`, `db.sqlite3`.
 - Move files with `git mv` so history follows (`git log --follow <file>`). Keep moves and edits in **separate commits** (rename detection is similarity-based).
 - **Where to run what:** Django tools (`pytest`, `ruff`, `mypy`, `manage.py`) from `backend/`; Git and Docker Compose from the root.
@@ -177,13 +182,20 @@ portfolio/
  
 ```powershell
 # checks (run from backend/)
-pytest                 # all tests
-pytest -v              # one line per test
-ruff check .           # lint
-ruff check --fix .     # auto-fix lint (e.g. import order)
-ruff format .          # format code
-mypy .                 # type check
-python manage.py check # Django system checks
+uv run pytest                 # all tests
+uv run pytest -v              # one line per test
+uv run ruff check .           # lint
+uv run ruff check --fix .     # auto-fix lint (e.g. import order)
+uv run ruff format .          # format code
+uv run mypy .                 # type check
+uv run python manage.py check # Django system checks
+ 
+# dependencies (from backend/)
+uv sync                        # .venv = uv.lock exactly (adds AND removes)
+uv add <pkg> · uv add --dev <pkg>   # updates pyproject.toml + uv.lock → commit both
+uv lock --upgrade-package <pkg>     # upgrade one, within its ~= range
+uv tree --depth 1              # direct deps + versions
+uv pip freeze                  # everything installed
  
 # database (from repo root)
 docker compose up -d
@@ -239,7 +251,20 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - [x] `git log --follow backend/config/env.py` shows full history (`R100` on the move)
 - [x] Fixed silent config typos found by checking effects → `f5b18ee` (`*.bat eol=crlf`, removed `*.svg binary`, `insert_final_newline`, no spaces in glob)
 - [x] EditorConfig for VS Code extension installed
-- [x] Laptop: `git pull` → `cd backend` → `pytest` (Part H)
+- [ ] Laptop: superseded by Step 2 Part I (`git pull` → install uv → `uv sync` → `uv run pytest`)
+ 
+### Step 2 — uv (2026-12-14, PC)
+- [x] Baseline green; docs committed separately first → `c4317fe`
+- [x] uv **0.13.15** installed; `UV_LINK_MODE=copy` (User env var)
+- [x] Removed broken Chocolatey `python`/`python3`/`python313` records + shim (admin, `-n --skip-autouninstaller`, exact targets)
+- [x] `.python-version` = `3.13`; `pyproject.toml` with **4 direct deps** (`~=` ranges) + `[dependency-groups] dev`; no `[build-system]` (app, not library)
+- [x] `uv lock` (25 packages; `tzdata`/`colorama` behind `win32` markers; 94 hashes) → `uv sync` → `backend\.venv` → `eb769ce`
+- [x] Environment comparison (`Compare-Object` old vs new freeze): psycopg 3.3.10, ruff 0.17.7 (patches); orphan `ast_serialize` found in old `.penv`
+- [x] pytest + mypy + django-stubs config → `pyproject.toml`; `pytest.ini`, `mypy.ini` deleted; proved with `configfile: pyproject.toml` + 🔴→🟢 (`toolmypy` typo) → `b7c9d39`
+- [x] `requirements*.txt` removed → `6872e6b`; pushed
+- [x] VS Code interpreter → `backend\.venv`; `.penv`, all old caches and `db.sqlite3` deleted
+- [x] Final proof from clean caches: 25 passed · ruff clean · mypy 9 files · `manage.py check` clean
+- [ ] Laptop: Part I
  
 ### Lessons from these sessions
 - Pushed commit message typo (`man()`) left as is — **fix messages before pushing, never rewrite pushed history**; check with `git log --oneline -3` before `git push`.
@@ -248,25 +273,20 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - `.gitignore` never affects already-tracked files (that's how the `db.sqlite` typo hid).
 - Config typos fail **silently** (`eol-crlf`, `inseft_final_newline`) → verify effects with `git check-attr`, like a red/green test.
 - `git log --follow` is a heuristic: empty `env.py` matched empty `README.md` (`C100`), so the last line of its history is a false match. Real history starts at `4a30746`.
-- One command per line in PowerShell (or separate with `;`); VS Code auto-activates `.penv`.
+- One command per line in PowerShell (or separate with `;`).
+- Commit only **after** the checks pass (`eb769ce` was committed first and checked afterwards).
+- Silent config typo #3: `[[toolmypy.overrides]]` → valid TOML, ignored. Config precedence (`.ini` beats `pyproject.toml`) is silent too → prove with `configfile:` and a 🔴→🟢 run.
+- Before a cleanup/uninstall, ask "what will this *match*?" Prefer exact targets over scope-widening flags (`--force-dependencies` pulled in `vcredist2015`).
+- `pip` only adds packages, so venvs drift (orphan `ast_serialize`); `uv sync` removes extras.
  
 ---
  
 ## 8. Now 🔨
  
-> Leftover from Step 1: **laptop** `git pull` → activate `.penv` → `cd backend` → `pytest` (25 passed). Do it the next time you use the laptop.
+> Leftover: **laptop** = Step 2 Part I (install uv → `git pull` → `cd backend` → `uv sync` → `uv run pytest` → 25 passed → VS Code interpreter → delete `.penv`). Do it the next time you use the laptop.
  
-### 8.1 Step 2 — uv (reproducible Python environment)
-- [ ] Install uv (PC + laptop)
-- [ ] `backend/.python-version` → `3.13`
-- [ ] `backend/pyproject.toml`: project metadata, runtime deps, `[dependency-groups] dev = [...]`
-- [ ] Move pytest, ruff, mypy config into `pyproject.toml`; delete `pytest.ini`, `mypy.ini`, `ruff.toml`
-- [ ] `uv lock` → commit `uv.lock`
-- [ ] `uv sync` → venv at `backend/.venv`; delete old `.penv`
-- [ ] `uv run pytest` · `uv run ruff check .` · `uv run mypy .`
-- [ ] Remove `requirements*.txt` once everything passes
-- [ ] Laptop: install uv → `git pull` → `uv sync` → `uv run pytest`
-- [ ] Delete old root caches (`.mypy_cache`, `.pytest_cache`, `.ruff_cache`) and `.penv` once `backend/.venv` works
+### 8.1 Step 3 — Finish `config/env.py` (TDD) and wire settings
+- [ ] Write `docs/tasks/step-03-env-settings.md` first (scope in §9 below)
  
 ---
  
@@ -345,13 +365,19 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - **Committed a file by mistake:** `git rm --cached` + `.gitignore` + commit; if it's a secret, **rotate** it (history still has it). `.gitignore` doesn't apply to tracked files.
 - **Git renames are inferred**, not stored (similarity, default 50%) → keep moves and edits in separate commits. Real example: `--follow` traced empty `env.py` into empty `README.md` (`C100`).
 - **CRLF vs LF:** `/bin/sh^M: bad interpreter` in Linux containers. Diagnose with `cat -A` / `git ls-files --eol`; prevent with `.gitattributes` (storage) + `.editorconfig` (authoring) + CI check.
-- **Config fails silently:** my `.gitattributes`/`.editorconfig` had typos that raised no error; `git check-attr` exposed them (red → fix → green). Test config like code.
+- **Config fails silently:** my `.gitattributes`/`.editorconfig` had typos that raised no error; `git check-attr` exposed them (red → fix → green). Test config like code. Third example: `[[toolmypy.overrides]]` in `pyproject.toml`.
+- **Manifest vs lockfile:** `pyproject.toml` = what's allowed (`~=` ranges, direct deps only), `uv.lock` = exactly what's installed, for every OS (markers like `sys_platform == 'win32'`), with hashes. Same idea as `package.json`/`package-lock.json`.
+- **Environment drift:** `pip install` only adds; my old venv had an orphan package (`ast_serialize`) found with a set difference of two freezes. `uv sync` makes the env equal to the lock.
+- **Config precedence:** `pytest.ini`/`mypy.ini` silently beat `pyproject.toml`; proved the switch with pytest's `configfile:` line and a red → green mypy run.
+- **App vs library packaging:** no `[build-system]` for a deployed app; dependency groups (PEP 735) keep dev tools out of production.
+- **Scoped cleanup:** checked what a Chocolatey uninstall would *match* before running it; exact targets, no scope-widening flags.
  
 ---
  
 ## 13. Open questions
  
 - [ ] Final domain name (check `sasankvaranasi.dev` / `.com` on Porkbun)
-- [ ] Laptop: confirm Python 3.13.x and rebuild venv after uv migration
+- [ ] Laptop: Step 2 Part I (uv install, `uv sync`, delete `.penv`)
+- [ ] Is the EditorConfig extension adding final newlines on save? (`pyproject.toml` was saved without one)
 - [ ] Which project gets the first live demo after MediaWorks?
  

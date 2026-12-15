@@ -1,8 +1,8 @@
 # Step 2 — uv: reproducible Python environment
  
 > Task file for one step. The big picture lives in `docs/PROGRESS.md`.
-> Status: **In progress (PC)** · Started: 2026-12-14
-> Commits: (fill in as you go)
+> Status: **Done on PC** (laptop Part I pending) · Started: 2026-12-14 · Finished: 2026-12-14
+> Commits: `c4317fe` docs · `eb769ce` pyproject + uv.lock · `b7c9d39` config → pyproject · `6872e6b` remove requirements
  
 ---
  
@@ -59,11 +59,11 @@ ruff check .
 mypy .
 git status
 ```
-- [ ] `git pull` → "Already up to date."
-- [ ] `pytest` → **25 passed**, `rootdir: D:\portfolio\backend`, `configfile: pytest.ini`
-- [ ] `ruff check .` → All checks passed!
-- [ ] `mypy .` → Success: no issues found in **9** source files
-- [ ] `git status` → working tree clean
+- [x] `git pull` → "Already up to date."
+- [x] `pytest` → **25 passed**, `rootdir: D:\portfolio\backend`, `configfile: pytest.ini`
+- [x] `ruff check .` → All checks passed!
+- [x] `mypy .` → Success: no issues found in **9** source files
+- [x] `git status` → working tree clean
  
 Write these numbers down (25 tests, 9 files). They are the signals we compare after every change.
  
@@ -78,8 +78,8 @@ Write these numbers down (25 tests, 9 files). They are the signals we compare af
    ```
 2. **Close and reopen** VS Code (it only reads the new PATH when it starts).
 3. Check:
-   - [ ] `uv --version` → `uv 0.12.x` (write the exact version in §9)
-   - [ ] `uv python list` → shows your installed `3.13.17`
+   - [x] `uv --version` → `uv 0.13.15` on PC
+   - [x] `uv python list` → shows your installed `3.13.17`
 4. Optional, recommended: your project is on `D:` and uv's cache is on `C:`. Hard links don't work across drives, so uv prints *"Failed to hardlink files; falling back to full copy"*. That's harmless. To make copying the default and silence it:
    ```powershell
    [Environment]::SetEnvironmentVariable("UV_LINK_MODE", "copy", "User")
@@ -94,8 +94,8 @@ cd D:\portfolio\backend
 uv python pin 3.13
 Get-Content .python-version
 ```
-- [ ] The prompt no longer shows `(.penv)`
-- [ ] `.python-version` contains `3.13` (uv writes UTF-8, unlike `echo >`)
+- [x] The prompt no longer shows `(.penv)`
+- [x] `.python-version` contains `3.13` (uv writes UTF-8, unlike `echo >`)
  
 ### Part D — `pyproject.toml` (dependencies only) → lock → sync
 1. `New-Item pyproject.toml -ItemType File` → `code pyproject.toml` → **type** it:
@@ -126,16 +126,16 @@ Get-Content .python-version
    ```powershell
    uv lock
    ```
-   - [ ] `Resolved N packages`, and a new `uv.lock`. Open it, find `name = "tzdata"`, and look for its `marker` with `sys_platform == 'win32'`.
+   - [x] `Resolved N packages`, and a new `uv.lock`. Open it, find `name = "tzdata"`, and look for its `marker` with `sys_platform == 'win32'`.
 3. ```powershell
    uv sync
    ````
-   - [ ] Creates `backend\.venv` and installs everything (the dev group is included by default)
+   - [x] Creates `backend\.venv` and installs everything (the dev group is included by default)
 4. Compare versions with the old file:
    ```powershell
    uv tree --depth 1
    ```
-   - [ ] Every package is the same version as in `requirements*.txt`, or a newer **patch** (e.g. 5.2.20 → 5.2.21). Write down anything that changed.
+   - [x] Every package is the same version as in `requirements*.txt`, or a newer **patch** (e.g. 5.2.20 → 5.2.21). Write down anything that changed.
 5. Same checks, now running through uv (old `pytest.ini`/`mypy.ini` are still being used):
    ```powershell
    uv run pytest
@@ -143,15 +143,15 @@ Get-Content .python-version
    uv run mypy .
    uv run python manage.py check
    ```
-   - [ ] 25 passed · ruff clean · mypy **9** files · no issues
+   - [x] 25 passed · ruff clean · mypy **9** files · no issues
    - If mypy reports hundreds of files or errors inside `.venv`, stop and paste the output.
 6. Is `.venv` ignored?
    ```powershell
    git check-ignore -v .venv/
    git status
    ```
-   - [ ] `.gitignore:1:.venv/	.venv/`
-   - [ ] `git status` shows only `.python-version`, `pyproject.toml`, `uv.lock` as new
+   - [x] `.gitignore:1:.venv/	.venv/`
+   - [x] `git status` shows only `.python-version`, `pyproject.toml`, `uv.lock` as new
 7. Commit:
    ```powershell
    git add .python-version pyproject.toml uv.lock
@@ -185,18 +185,18 @@ Get-Content .python-version
    git rm pytest.ini
    uv run pytest
    ```
-   - [ ] Header says `configfile: pyproject.toml`, **25 passed**
+   - [x] Header says `configfile: pyproject.toml`, **25 passed**
 3. mypy:
    ```powershell
    git rm mypy.ini
    uv run mypy .
    ```
-   - [ ] Success: no issues found in **9** source files
+   - [x] Success: no issues found in **9** source files
 4. **Prove mypy is really reading the new config** (red → green, like a test):
    - Comment out the three `[[tool.mypy.overrides]]` lines with `#` → save → `uv run mypy .`
-   - [ ] 🔴 Errors in `tests/test_env.py` like *"Function is missing a return type annotation"*
+   - [x] 🔴 Errors in `tests/test_env.py` like *"Function is missing a return type annotation"*
    - Uncomment them → save → `uv run mypy .`
-   - [ ] 🟢 Success, 9 files
+   - [x] 🟢 Success, 9 files
 5. `uv run ruff check .` · `uv run python manage.py check` → both clean
 6. Commit:
    ```powershell
@@ -211,14 +211,14 @@ Get-Content .python-version
    uv sync
    uv run pytest
    ````
-   - [ ] 25 passed (nothing depended on those files)
+   - [x] 25 passed (nothing depended on those files)
 2. ```powershell
    git commit -m "Remove requirements files; uv.lock is the source of truth"
    git log --oneline -4      # check messages BEFORE pushing
    git push
    ````
 3. VS Code: Ctrl + Shift + P → **Python: Select Interpreter** → **Enter interpreter path** → `D:\portfolio\backend\.venv\Scripts\python.exe`
-   - [ ] Open a new terminal: the prompt shows `(portfolio-backend)` or `(.venv)`, not `(.penv)`
+   - [x] Open a new terminal: the prompt shows `(portfolio-backend)` or `(.venv)`, not `(.penv)`
 4. Delete the old stuff (all ignored, so no commit). Close every terminal using `.penv` first:
    ```powershell
    cd D:\portfolio
@@ -233,10 +233,10 @@ Get-Content .python-version
    uv run ruff check .
    uv run mypy .
    ```
-   - [ ] 25 · clean · 9 files
+   - [x] 25 · clean · 9 files
  
 ### Part G — Tell Claude "check"
-- [ ] Claude reads `D:\portfolio` (read-only): `pyproject.toml`, `uv.lock` markers, `.python-version`, no `.ini`/`requirements` files, `.penv` gone
+- [x] Claude reads `D:\portfolio` (read-only): `pyproject.toml`, `uv.lock` markers, `.python-version`, no `.ini`/`requirements` files, `.penv` gone
  
 ### Part H — Update docs and commit
 - [ ] Copy this file to `docs/tasks/step-02-uv.md` in the repo; update `docs/PROGRESS.md` (stack table: uv version; §3 activation → `uv run`; §6 cheat-sheet; tick Step 2)
@@ -277,6 +277,15 @@ Get-Content .python-version
  
 ## 9. Notes / issues during this step
  
-- uv version on PC: ______ · on laptop: ______
-- Version changes after `uv lock` (from `uv tree --depth 1`): ______
+- uv version on PC: **0.13.15** · on laptop: ______
+- `UV_LINK_MODE=copy` set as a User env var on PC (uv cache on `C:`, project on `D:`). `[Environment]::SetEnvironmentVariable(..., "User")` saves it for **new** processes; `$env:X = ...` sets the current terminal only.
+- `uv python list` warned about a broken Chocolatey shim `C:\ProgramData\chocolatey\bin\python3.13.exe` → `c:\python313\python.exe` (deleted; most likely replaced by the 3.13.17 install). Fixed in an **admin** shell with `choco uninstall python python3 python313 -n --skip-autouninstaller -y` (3/3). A first non-admin try with `--force-dependencies` failed with "Access denied" (nothing changed) and would also have pulled in `vcredist2015` → **name exact targets; avoid flags that widen scope.**
+- `uv lock`: 25 packages (24 installed + the project itself, not installed because there's no `[build-system]`).
+- Version changes (from `Compare-Object` of `pip freeze` vs `uv pip freeze`): `psycopg`/`psycopg-binary` 3.3.9 → **3.3.10**, `ruff` 0.17.6 → **0.17.7**. Everything else the same (`_` vs `-` spellings are the same package). `django-stubs-ext` 6.1.3 in both.
+- `.penv` had an orphan `ast_serialize 0.13.1` (`Required-by:` empty; left over from the mypy downgrade). pip never removes leftovers; `uv sync` does.
+- Lock markers seen: `tzdata` and `colorama` → `sys_platform == 'win32'`; `psycopg-binary` → `implementation_name != 'pypy'`. 94 sha256 hashes.
+- Committed `eb769ce` **before** running the D5 checks; ran them afterwards (all green). Rule stays: checks first, then commit. (Unpushed → `git commit --amend` would have been fine to fix.)
+- **Silent config typo #3:** `[[toolmypy.overrides]]` (missing dot) → valid TOML, ignored by mypy → 6 `no-untyped-def` errors in tests. That gave the 🔴 for free; fixing the dot → 🟢. Tools ignore unknown `[tool.*]` tables by design.
+- `pyproject.toml` initially had no final newline; added by hand.
+- New venv prompt is `(portfolio-backend)`, because uv uses the project `name` as the prompt.
  
