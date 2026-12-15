@@ -5,7 +5,7 @@ variables into Python objects) and can be tested on its own.
 """
 
 import os
-from typing import TypedDict
+from typing import TypedDict, overload
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
@@ -22,6 +22,10 @@ class DatabaseConfig(TypedDict):
     OPTIONS: dict[str, str]
 
 
+@overload
+def env(name: str, default: str) -> str: ...
+@overload
+def env(name: str, default: None = None) -> str | None: ...
 def env(name: str, default: str | None = None) -> str | None:
     value = os.getenv(name)
     if value is None:
