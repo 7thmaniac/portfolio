@@ -21,3 +21,11 @@ def env_bool(name: str, default: bool = False) -> bool:
     if value is None:
         return default
     return value.lower().strip() in _TRUE_VALUES
+
+
+def env_list(name: str, default: str = "") -> list[str]:
+    value = env(name)
+    if value is None:
+        value = default
+    items = (item.strip() for item in value.split(","))
+    return [item for item in items if item]
