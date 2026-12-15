@@ -17,5 +17,25 @@ dev = [
     "pytest-django~=4.14.0",
     "ruff~=0.17.6",
     "mypy~=1.19.1",
-    "django-stubs~=5.2.9",                                           
+    "django-stubs~=5.2.9",
 ]
+
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ['^\.venv/', '/migrations/']
+
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
