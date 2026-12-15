@@ -1,7 +1,7 @@
 # Step 3 — Finish `config/env.py` (TDD) and wire settings
  
 > Task file for one step. The big picture lives in `docs/PROGRESS.md`.
-> Status: **Done on PC** (Parts A–H; laptop Part J pending) · Started: 2026-12-14 · Finished: 2026-12-15
+> Status: **Done (PC + laptop)** · Started: 2026-12-14 · Finished: 2026-12-15
 > Commits: `4afb1c3` task file · `1e47f1d` env_list · `d985872` parse_database_url · `fa64d80` env() overloads · `1a7340a` settings from env + Postgres + DRF · `fa9f1e6` remove python-dotenv · `ad17ac0` /healthz · `435b583` .env.example
 > Final signals: **51 passed** · ruff clean · mypy **11** files · `manage.py check` clean · 18 migrations `[X]` · 10 tables
  
@@ -63,10 +63,10 @@ uv run pytest
 uv run ruff check .
 uv run mypy .
 ```
-- [x] `git pull` → "Already up to date."
-- [x] `git status` → working tree clean
-- [x] `uv sync` → "Audited N packages" (nothing installed or removed)
-- [x] **25 passed** · All checks passed! · no issues in **9** source files
+- [ ] `git pull` → "Already up to date."
+- [ ] `git status` → working tree clean
+- [ ] `uv sync` → "Audited N packages" (nothing installed or removed)
+- [ ] **25 passed** · All checks passed! · no issues in **9** source files
  
 ### Part B — Fix line endings in the working copy (no commit)
 From the repo root, with a **clean** tree (Part A):
@@ -83,9 +83,9 @@ git reset --hard
 git ls-files --eol backend/config/env.py
 git status
 ```
-- [x] Now `i/lf  w/lf`
-- [x] `git status` → clean (nothing changed in Git, only on disk)
-- [x] `.env`, `.venv`, `.vscode` are untouched (ignored files aren't affected)
+- [ ] Now `i/lf  w/lf`
+- [ ] `git status` → clean (nothing changed in Git, only on disk)
+- [ ] `.env`, `.venv`, `.vscode` are untouched (ignored files aren't affected)
  
 Why this is safe: `git rm --cached` only empties the **index**. `git reset --hard` rebuilds the index from `HEAD` and rewrites the tracked files on disk using the current `.gitattributes`. It's only safe **because the tree was clean**. With uncommitted edits, `reset --hard` would throw them away.
  
@@ -179,7 +179,7 @@ uv run mypy .
 git add config/env.py tests/test_env.py
 git commit -m "Add env_list helper"
 ```
-- [x] **38 passed** · ruff clean · mypy 9 files · committed
+- [ ] **38 passed** · ruff clean · mypy 9 files · committed
  
 ### Part D — `parse_database_url` (TDD)
 Same test file. Import: `from config.env import env, env_bool, env_list, parse_database_url`, and add `import pytest` if it isn't at the top already (it is).
@@ -330,7 +330,7 @@ uv run mypy .
 git add config/env.py tests/test_env.py
 git commit -m "Add parse_database_url helper"
 ```
-- [x] **48 passed** · ruff clean · mypy 9 files · committed
+- [ ] **48 passed** · ruff clean · mypy 9 files · committed
  
 ### Part E — Wire `settings.py` (mypy drives one refactor)
  
@@ -371,8 +371,8 @@ Why the old hard-coded key isn't a problem: it's in Git history, but it was neve
 uv run pytest
 uv run mypy .
 ```
-- [x] pytest: 48 passed (no test reads settings yet)
-- [x] mypy 🔴: `Argument 1 to "parse_database_url" has incompatible type "str | None"; expected "str"  [arg-type]`
+- [ ] pytest: 48 passed (no test reads settings yet)
+- [ ] mypy 🔴: `Argument 1 to "parse_database_url" has incompatible type "str | None"; expected "str"  [arg-type]`
  
 mypy is right, but only half right. `env()` is declared as `-> str | None` for **every** call, even though *you* know it can't return `None` when the default is a string. Tell mypy that with **overloads**: two signatures for the type checker, one real implementation.
  
@@ -393,7 +393,7 @@ def env(name: str, default: str | None = None) -> str | None:
 uv run mypy .
 uv run pytest
 ```
-- [x] mypy 🟢 (9 files) · 48 passed
+- [ ] mypy 🟢 (9 files) · 48 passed
  
 The first two `def`s only exist for mypy (the `...` body never runs). The third one is the real function. Now `env("X", default="y")` is typed `str`, and `env("X")` is still `str | None`.
  
@@ -402,8 +402,8 @@ The first two `def`s only exist for mypy (the `...` body never runs). The third 
 uv run python manage.py check
 uv run python manage.py shell -c "from django.conf import settings; print(settings.DEBUG, settings.ALLOWED_HOSTS, settings.DATABASES['default']['HOST'])"
 ```
-- [x] `System check identified no issues (0 silenced).`
-- [x] `True ['localhost', '127.0.0.1'] localhost`
+- [ ] `System check identified no issues (0 silenced).`
+- [ ] `True ['localhost', '127.0.0.1'] localhost`
  
 (We print `HOST`, not the whole dict: **never print a password to the terminal** — terminals get screenshotted and logged.)
  
@@ -414,7 +414,7 @@ uv run python manage.py shell -c "from django.conf import settings; print(settin
 Remove-Item Env:DJANGO_DEBUG
 uv run python manage.py shell -c "from django.conf import settings; print(settings.DEBUG)"
 ```
-- [x] `False`, then `True`
+- [ ] `False`, then `True`
  
 **Runs with no `.env` (safe defaults):**
 ```powershell
@@ -423,8 +423,8 @@ uv run python manage.py check
 uv run python manage.py shell -c "from django.conf import settings; print(settings.DEBUG, settings.ALLOWED_HOSTS)"
 Rename-Item ..\.env.bak .env
 ```
-- [x] `check` clean · `False ['localhost', '127.0.0.1']`
-- [x] `.env` is back (`Test-Path ..\.env` → `True`)
+- [ ] `check` clean · `False ['localhost', '127.0.0.1']`
+- [ ] `.env` is back (`Test-Path ..\.env` → `True`)
  
 **E5 — Checks and commits (two commits: type change, then settings):**
 ```powershell
@@ -437,7 +437,7 @@ git commit -m "Type env() with overloads so a str default returns str"
 git add config/settings.py
 git commit -m "Read settings from environment; use Postgres via DATABASE_URL; add DRF"
 ```
-- [x] 48 passed · clean · 9 files · 2 commits
+- [ ] 48 passed · clean · 9 files · 2 commits
  
 ### Part F — Migrate against Docker Postgres
 ```powershell
@@ -445,20 +445,20 @@ cd D:\portfolio
 docker compose up -d
 docker compose ps
 ```
-- [x] `db` shows `(healthy)` (repeat `ps` until it does)
+- [ ] `db` shows `(healthy)` (repeat `ps` until it does)
 ```powershell
 cd backend
 uv run python manage.py migrate
 uv run python manage.py showmigrations
 ```
-- [x] `Applying contenttypes.0001_initial... OK` … `Applying sessions.0001_initial... OK`
-- [x] `showmigrations`: every line `[X]` (admin, auth, contenttypes, sessions)
+- [ ] `Applying contenttypes.0001_initial... OK` … `Applying sessions.0001_initial... OK`
+- [ ] `showmigrations`: every line `[X]` (admin, auth, contenttypes, sessions)
 ```powershell
 cd ..
 docker compose exec db psql -U portfolio -d portfolio -P pager=off -c "\dt"
 ```
-- [x] **10 tables**: `auth_group`, `auth_group_permissions`, `auth_permission`, `auth_user`, `auth_user_groups`, `auth_user_user_permissions`, `django_admin_log`, `django_content_type`, `django_migrations`, `django_session`
-- [x] No `db.sqlite3` reappeared: `Test-Path backend\db.sqlite3` → `False`
+- [ ] **10 tables**: `auth_group`, `auth_group_permissions`, `auth_permission`, `auth_user`, `auth_user_groups`, `auth_user_user_permissions`, `django_admin_log`, `django_content_type`, `django_migrations`, `django_session`
+- [ ] No `db.sqlite3` reappeared: `Test-Path backend\db.sqlite3` → `False`
  
 **If `password authentication failed for user "portfolio"`:** `POSTGRES_PASSWORD` only applies the **first time** the volume is created. If you changed `.env` later, the DB still has the old password. Either put the old password back in `DATABASE_URL`, or (local data only!) `docker compose down -v` → `docker compose up -d` → `migrate` again.
 **If `connection refused` on 5432:** Docker isn't running, or a Windows Postgres service is already using port 5432 (`Get-Service *postgres*`).
@@ -540,7 +540,7 @@ uv run python manage.py check
 git add config/views.py config/urls.py tests/test_healthz.py
 git commit -m "Add /healthz liveness endpoint (no DB, GET/HEAD only)"
 ```
-- [x] **51 passed** · ruff clean · mypy **11** files · check clean · committed
+- [ ] **51 passed** · ruff clean · mypy **11** files · check clean · committed
  
 **By hand (optional):** `uv run python manage.py runserver` → open http://127.0.0.1:8000/healthz → `{"status": "ok"}` → Ctrl + C.
  
@@ -568,11 +568,11 @@ git commit -m "Align .env.example with local defaults"
 git log --oneline -7      # check every message BEFORE pushing
 git push
 ```
-- [x] Pushed; `git status` clean
+- [ ] Pushed; `git status` clean
  
 ### Part I — Tell Claude "check", then docs
-- [x] Claude reads `D:\portfolio` (read-only): `env.py`, tests, `settings.py`, `views.py`, `urls.py`, `.env.example`, LF endings
-- [x] Copy this file to `docs/tasks/step-03-env-settings.md` in the repo; update `docs/PROGRESS.md` (tick Step 3, **Now** = Step 4, §7 done list, §12 talking points)
+- [ ] Claude reads `D:\portfolio` (read-only): `env.py`, tests, `settings.py`, `views.py`, `urls.py`, `.env.example`, LF endings
+- [ ] Copy this file to `docs/tasks/step-03-env-settings.md` in the repo; update `docs/PROGRESS.md` (tick Step 3, **Now** = Step 4, §7 done list, §12 talking points)
 - [ ] `git commit -m "Docs: Step 3 (env + settings) done"` → `git push`
  
 ### Part J — Laptop (next time you use it)
@@ -622,4 +622,5 @@ git push
 - F: Compose warned `"rqie_c_" variable is not set`: a `$` in `DJANGO_SECRET_KEY` inside `.env` → replace/quote it.
 - G: mutation run showed two guards: G2 counts queries (needs `django_db`), G1 (no mark) is blocked by pytest-django's DB blocker. pytest-django runs `django_db` tests first.
 - Commit message nit: `ad17ac0` "endpoint(no DB" (missing space); left as is or reworded before push.
+- Laptop (Part J): only `docker-compose.yml` was `w/crlf` → `Remove-Item` + `git checkout --`. No `.vscode/settings.json` there. `migrate` failed with `password authentication failed` even on a fresh volume: Docker bound IPv4 only (`0.0.0.0:5432`), yet `::1` answered → native **PostgreSQL 17** service on 5432. Stopped it and set startup to Manual from an admin shell (first try failed: "Access is denied" in a non-admin terminal; second try pasted a whole transcript into the admin shell). Then 18 migrations, **51 passed**.
  

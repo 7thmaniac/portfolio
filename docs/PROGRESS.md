@@ -66,7 +66,8 @@ A **storefront-style portfolio** (think Amazon browsing) for Sasank Varanasi, SD
 | Python | 3.13.17 (user install, no per-user `py` launcher; uses existing all-users launcher) | 3.13.14 |
 | uv | 0.13.15; `UV_LINK_MODE=copy` (User env var) | 0.13.x; `UV_LINK_MODE=copy` |
 | Virtualenv | `backend\.venv` (uv; prompt `(portfolio-backend)`) | `backend\.venv` (uv) |
-| Docker | Desktop 4.41.2 / Engine 28.1.1 | Desktop (same major) |
+| Docker | Desktop 4.41.2 / Engine 28.1.1 | Desktop (same major); binds IPv4 only (`0.0.0.0:5432`) |
+| Native Postgres | none | `postgresql-x64-17` service **Stopped, Manual** (would steal port 5432) |
 | RAM | 32 GB (dev) | 64 GB (staging VMs, ~32 GB used) |
 | Windows | ? | Assumed Pro/Enterprise → Hyper-V (verify with `winver`) |
 | Shell | PowerShell in VS Code | PowerShell in VS Code |
@@ -284,7 +285,7 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - [x] `/healthz`: `JsonResponse`, `@require_safe` (GET/HEAD; POST → 405), zero DB queries (tested) → `ad17ac0`
 - [x] `.env.example` = safe defaults → `435b583`
 - [x] Final: **51 passed** · ruff · mypy **11** files · `manage.py check`
-- [ ] Laptop (Part J): `git pull`, line endings, `.vscode` useEnvFile, recreate volume, `migrate`, 51 passed
+- [x] Laptop (Part J, 2026-12-15): `git pull`; only `docker-compose.yml` was CRLF (delete + `git checkout`); no `.vscode/settings.json`; a **native PostgreSQL 17 Windows service** owned `localhost:5432` → stopped + startup Manual (admin shell); volume recreated; 18 migrations; **51 passed** (Python 3.13.14)
  
 ### Lessons from these sessions
 - Read the red: `client.post("healthz")` (no `/`) failed `404 == 405`, not the predicted `200 == 405`; a red for the wrong reason proves nothing.
@@ -293,6 +294,8 @@ git status · git diff <file> · git log --oneline · git log --follow --oneline
 - Hidden config sources: an editor setting injected `.env` into every terminal. Check process → User → Machine → tool → editor.
 - `POSTGRES_PASSWORD` only applies when the volume is first created.
 - Tools differ on paths: uv `--env-file` drops backslashes → use forward slashes.
+- "Authentication failed" can mean the **wrong server**: Docker bound IPv4 only, yet `::1` answered → a native Postgres service on 5432. Check `Get-Service *postgres*` / `netstat -ano | findstr :5432` before debugging passwords.
+- Paste only commands into a terminal, never prompts or output (admin shell tried to run a whole transcript).
 - Pushed commit message typo (`man()`) left as is — **fix messages before pushing, never rewrite pushed history**; check with `git log --oneline -3` before `git push`.
 - After any auto-fix (`ruff check --fix`), re-run tests before committing.
 - "Working tree clean" ≠ "everything tracked should be tracked" → audit with `git ls-files` before refactors.
