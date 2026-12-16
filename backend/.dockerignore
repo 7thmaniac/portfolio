@@ -1,0 +1,23 @@
+# Build context = backend/. Keep it small and secret-free.
+# Unlike .gitignore, a bare name matches only at the context root,
+# so nested patterns need **/.
+
+# Local environments (Windows venvs never belong in a Linux image)
+.venv/
+.penv/
+
+# Caches and bytecode
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets and local data
+**/.env
+**/.env.*
+db.sqlite3
+
+# Docker files themselves (editing them shouldn't invalidate COPY . layers)
+Dockerfile
+.dockerignore
