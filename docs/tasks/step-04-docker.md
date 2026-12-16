@@ -1,9 +1,9 @@
 # Step 4 — Backend in Docker (multi-stage image, Compose, migrations, healthcheck)
 
 > Task file for one step. The big picture lives in `docs/PROGRESS.md`.
-> Status: **In progress (PC)** · Started: 2026-12-15
-> Commits: (fill in as you go) task file · gunicorn · `.dockerignore` + Dockerfile · Compose backend + migrate · docs
-> Final signals (expected): host **51 passed** · container **51 passed** · ruff clean · mypy **11** files · `docker compose ps` → `db` + `backend` **(healthy)**, `migrate` **exited (0)** · `http://127.0.0.1:8000/healthz` → `{"status": "ok"}` · runtime image runs as **uid 10001**
+> Status: **Done (PC)** · laptop pending (Part J) · Started: 2026-12-15 · Finished (PC): 2026-12-16
+> Commits: `8dc3ba1` task file · `0dc0e45` strip trailing whitespace · `6356ae3` gunicorn · `3fddbf4` Dockerfile + `.dockerignore` · `93b07b8` Compose backend + migrate · (docs commit)
+> Final signals: host **51 passed** (win32, 3.13.17) · container **51 passed** (linux, 3.13.18) · ruff clean · mypy **11** files · `db` + `backend` **(healthy)**, `migrate` **Exited (0)** · `/healthz` → `{"status": "ok"}` via runserver and gunicorn · runtime **uid 10001**, `/app` read-only · images: runtime **265 MB / 57.8 MB**, dev **403 MB / 90.3 MB**
 
 ---
 
@@ -74,8 +74,8 @@ uv run ruff check .
 uv run mypy .
 cd ..
 ```
-- [ ] "Already up to date." · working tree clean · "Audited N packages"
-- [ ] **51 passed** (Postgres must be up: `docker compose up -d` first if pytest errors on connect) · All checks passed! · no issues in **11** source files
+- [x] "Already up to date." · working tree clean · "Audited N packages"
+- [x] **51 passed** (Postgres must be up: `docker compose up -d` first if pytest errors on connect) · All checks passed! · no issues in **11** source files
 
 Docker itself:
 ```powershell
@@ -84,9 +84,9 @@ docker compose version
 docker info --format "{{.OperatingSystem}} | builder: {{.ClientInfo.DefaultContext}}"
 uv --version
 ```
-- [ ] `server … linux/amd64` (Docker Desktop runs Linux containers in a WSL2 VM; your image is **Linux**, not Windows)
-- [ ] Compose **v2** (`docker compose`, with a space)
-- [ ] Note your uv version (expected `0.13.15`); the Dockerfile will pin the same one
+- [x] `server … linux/amd64` (Docker Desktop runs Linux containers in a WSL2 VM; your image is **Linux**, not Windows)
+- [x] Compose **v2** (`docker compose`, with a space)
+- [x] Note your uv version (expected `0.13.15`); the Dockerfile will pin the same one
 
 Why check `Server.Os`: Docker Desktop can also switch to *Windows containers*. Everything here assumes Linux containers.
 
@@ -99,7 +99,7 @@ git ls-files --eol docs/tasks/step-03-env-settings.md
 git add docs/tasks/step-04-docker.md
 git commit -m "Docs: Step 4 task file (backend in Docker)"
 ```
-- [ ] Committed (push at the end of the step, after checking messages with `git log --oneline`)
+- [x] Committed (push at the end of the step, after checking messages with `git log --oneline`)
 
 ### Part C — Add gunicorn (production WSGI server)
 
@@ -108,7 +108,7 @@ cd D:\portfolio\backend
 uv add gunicorn
 git diff pyproject.toml
 ```
-- [ ] `pyproject.toml` gained `"gunicorn>=X.Y.Z"` in `dependencies` (runtime, **not** the dev group: prod needs it)
+- [x] `pyproject.toml` gained `"gunicorn>=X.Y.Z"` in `dependencies` (runtime, **not** the dev group: prod needs it)
 
 Match the project convention (`~=`, compatible release): edit that line to `"gunicorn~=X.Y.Z"` (same numbers), save, then:
 ```powershell
@@ -119,8 +119,8 @@ uv run pytest
 uv run ruff check .
 uv run mypy .
 ```
-- [ ] `uv tree` shows `gunicorn vX.Y.Z` as a direct dependency (and `packaging` under it)
-- [ ] 51 passed · ruff clean · mypy 11 files (nothing imports gunicorn, so nothing changes)
+- [x] `uv tree` shows `gunicorn vX.Y.Z` as a direct dependency (gunicorn 27 has **no** dependencies of its own; the lock grew by one package)
+- [x] 51 passed · ruff clean · mypy 11 files (nothing imports gunicorn, so nothing changes)
 
 **Don't** try `uv run gunicorn …` on Windows: it fails with `ModuleNotFoundError: No module named 'fcntl'`. That's expected and is exactly why the prod server is tested in the container (Part F).
 
@@ -137,7 +137,7 @@ Same TDD idea, applied to infrastructure: define what "done" looks like as a com
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/healthz
 ```
-- [ ] 🔴 `Unable to connect to the remote server` (nothing listens on 8000)
+- [x] 🔴 `Unable to connect to the remote server` (nothing listens on 8000)
 
 The checks we'll turn green, in order: image builds · runs as non-root · `/healthz` answers from **gunicorn** · Docker reports `(healthy)` · Compose brings up `db → migrate → backend` · hot reload works · 51 tests pass **inside** the container.
 
@@ -150,7 +150,7 @@ The checks we'll turn green, in order: image builds · runs as non-root · `/hea
 docker pull python:3.13-slim-trixie
 docker run --rm python:3.13-slim-trixie python --version
 ```
-- [ ] Prints `Python 3.13.N`. Write down **N**: you'll pin `python:3.13.N-slim-trixie`.
+- [x] Prints `Python 3.13.N`. Write down **N**: you'll pin `python:3.13.N-slim-trixie`.
 
 Why pin the patch: `3.13-slim` is a *moving* tag. A rebuild next month could silently get a new Python and a new Debian package set (remember PG 18 moving `PGDATA`). Pinned = rebuilds are reproducible; you upgrade on purpose. (Even stricter: pin the **digest** `@sha256:…`; we'll do that in CI with Dependabot/Renovate updating it.)
 
@@ -165,8 +165,8 @@ COPY . .
 docker build --progress=plain --no-cache -t pb:context backend 2>&1 | Select-String "transferring context"
 docker run --rm pb:context ls -a /app
 ```
-- [ ] 🔴 `transferring context:` shows **tens of MB** (your Windows `.venv` is in there)
-- [ ] 🔴 `ls` lists `.venv`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `__pycache__` …
+- [x] 🔴 `transferring context:` shows **tens of MB** (your Windows `.venv` is in there)
+- [x] 🔴 `ls` lists `.venv`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `__pycache__` …
 
 Two problems: slow builds (every build uploads the venv), and **leaks**: a stray `.env` or `db.sqlite3` would be baked into an image layer forever (deleting it in a later layer doesn't remove it; `docker history` / `docker save` still has it).
 
@@ -200,8 +200,8 @@ Dockerfile
 docker build --progress=plain --no-cache -t pb:context backend 2>&1 | Select-String "transferring context"
 docker run --rm pb:context ls -a /app
 ```
-- [ ] 🟢 context is **a few kB**
-- [ ] 🟢 `ls` shows only `config`, `manage.py`, `pyproject.toml`, `tests`, `uv.lock`, `.python-version`
+- [x] 🟢 context is **a few kB**
+- [x] 🟢 `ls` shows only `config`, `manage.py`, `pyproject.toml`, `tests`, `uv.lock`, `.python-version`
 
 **Gotcha to remember (interview-worthy):** `.dockerignore` is **not** `.gitignore`. In `.gitignore`, `__pycache__/` matches at any depth; in `.dockerignore` it only matches at the root. **Prove it:** change `**/__pycache__/` to `__pycache__/`, rebuild, `docker run --rm pb:context ls -a /app/config` → 🔴 `__pycache__` is back → restore `**/` → 🟢.
 
@@ -262,9 +262,9 @@ docker build --target builder -t pb:builder backend
 docker run --rm pb:builder python -c "import django, rest_framework, psycopg; print(django.get_version(), rest_framework.VERSION, psycopg.__version__)"
 docker run --rm pb:builder python -c "import pytest"
 ```
-- [ ] `--check`: `Check complete, no warnings found.` (BuildKit's built-in Dockerfile linter; it flags things like `FROM` casing, `ENV key value` legacy syntax, shell-form `CMD`)
-- [ ] `5.2.20 3.18.3 3.3.10` (the lockfile versions)
-- [ ] 🔴 on purpose: `ModuleNotFoundError: No module named 'pytest'` → **dev tools are not in the runtime deps**. Good.
+- [x] `--check`: `Check complete, no warnings found.` (BuildKit's built-in Dockerfile linter; it flags things like `FROM` casing, `ENV key value` legacy syntax, shell-form `CMD`)
+- [x] `5.2.20 3.18.3 3.3.10` (the lockfile versions)
+- [x] 🔴 on purpose: `ModuleNotFoundError: No module named 'pytest'` → **dev tools are not in the runtime deps**. Good.
 
 **F2 — `runtime`: gunicorn, non-root, exec-form CMD.** Add the user setup and `EXPOSE` to **base** (so `dev` gets them too) and append a `runtime` stage. The full file now:
 ```dockerfile
@@ -312,6 +312,7 @@ USER app
 CMD ["gunicorn", "config.wsgi:application", \
      "--bind", "0.0.0.0:8000", \
      "--worker-tmp-dir", "/dev/shm", \
+     "--no-control-socket", \
      "--access-logfile", "-"]
 ```
 Why each new line:
@@ -323,6 +324,7 @@ Why each new line:
 - **Exec-form `CMD [...]`** — gunicorn is **PID 1** and receives `SIGTERM` from `docker stop` / Kubernetes, so it finishes in-flight requests and exits. Shell form (`CMD gunicorn …`) makes `/bin/sh` PID 1, which doesn't forward signals → Docker waits 10 s and `SIGKILL`s.
 - `--bind 0.0.0.0:8000` — inside a container, `127.0.0.1` is the container's own loopback; port publishing arrives on the container's network interface, so you must listen on all interfaces.
 - `--worker-tmp-dir /dev/shm` — gunicorn workers heartbeat through a temp file; `/dev/shm` is RAM, `/tmp` in a container is the overlay filesystem (can stall and get workers killed). Documented gunicorn advice for Docker.
+- `--no-control-socket` — gunicorn ≥ 25.1 opens a control socket for `gunicornc` at `$XDG_RUNTIME_DIR/gunicorn.ctl` or `$HOME/.gunicorn/gunicorn.ctl`. Our user has no home (`--no-create-home`), so it logged `Control server error: [Errno 13] Permission denied: '/home/app'`. Containers are managed by signals and replica counts, not by a socket inside them → disable it (least privilege; one fewer interface).
 - `--access-logfile -` — access log to stdout (12-factor: logs are a stream; the platform collects them).
 - No `--workers`: gunicorn reads **`WEB_CONCURRENCY`** from the environment (default 1). The platform decides (Render sets it; Kubernetes via the manifest). Config from env, again.
 
@@ -333,9 +335,9 @@ docker image ls portfolio-backend
 docker run --rm portfolio-backend:runtime id
 docker run --rm portfolio-backend:runtime touch /app/hacked
 ```
-- [ ] `uid=10001(app) gid=10001(app) groups=10001(app)` (🔴 first if you like: comment out `USER app`, rebuild → `uid=0(root)`, restore)
-- [ ] `touch: cannot touch '/app/hacked': Permission denied`
-- [ ] Note the image size: ______
+- [x] `uid=10001(app) gid=10001(app) groups=10001(app)` (🔴 first if you like: comment out `USER app`, rebuild → `uid=0(root)`, restore)
+- [x] `touch: cannot touch '/app/hacked': Permission denied`
+- [x] Note the image size: ______
 
 **🟢 The Part D check, against gunicorn, with no database at all:**
 ```powershell
@@ -343,9 +345,9 @@ docker run -d --name pb-smoke -p 127.0.0.1:8000:8000 portfolio-backend:runtime
 docker logs pb-smoke
 Invoke-RestMethod http://127.0.0.1:8000/healthz
 ```
-- [ ] Logs: `Starting gunicorn X.Y.Z` · `Listening at: http://0.0.0.0:8000` · `Booting worker with pid: …`
-- [ ] 🟢 `status : ok`
-- [ ] `docker logs pb-smoke` now also shows the access-log line `"GET /healthz HTTP/1.1" 200`
+- [x] Logs: `Starting gunicorn X.Y.Z` · `Listening at: http://0.0.0.0:8000` · `Booting worker with pid: …`
+- [x] 🟢 `status : ok`
+- [x] `docker logs pb-smoke` now also shows the access-log line `"GET /healthz HTTP/1.1" 200`
 
 No env vars were passed: `settings.py`'s safe defaults (`DEBUG=False`, `ALLOWED_HOSTS=localhost,127.0.0.1`) are enough to boot. And no Postgres is reachable from this container (`localhost` inside it is the container itself), yet `/healthz` is 200. That's the **liveness-without-dependencies** design from Step 3, now proven in a real process.
 
@@ -354,7 +356,7 @@ No env vars were passed: `settings.py`'s safe defaults (`DEBUG=False`, `ALLOWED_
 Measure-Command { docker stop pb-smoke } | Select-Object TotalSeconds
 docker rm pb-smoke
 ```
-- [ ] Well **under 1–2 s** (gunicorn handled `SIGTERM`)
+- [x] Well **under 1–2 s** (gunicorn handled `SIGTERM`; measured **0.64 s**, exit code **0**)
 
 **Prove the shell-form trap** (no file edits needed: override the command with a shell wrapper):
 ```powershell
@@ -362,13 +364,14 @@ docker run -d --name pb-shell -p 127.0.0.1:8000:8000 portfolio-backend:runtime s
 Measure-Command { docker stop pb-shell } | Select-Object TotalSeconds
 docker rm pb-shell
 ```
-- [ ] 🔴 about **10 s**: `sh` was PID 1, ignored `SIGTERM`, Docker had to `SIGKILL`. (Fixes: exec form, or `exec gunicorn …` in scripts, or `docker run --init` / `init: true`.)
+- [x] 🔴 it takes the **whole grace period**, exit code **137** (128 + 9 = SIGKILL): `sh` was PID 1 (`docker exec … cat /proc/1/comm` → `sh`), ignored `SIGTERM`, Docker had to `SIGKILL`. (Fixes: exec form, or `exec gunicorn …` in scripts, or `docker run --init` / `init: true`.)
+- Measured on the PC (Engine 29.10.1): the daemon's default grace period is **3 s**, not the classic 10 s (`docker events` showed `kill` → `kill` 3 s apart; no `default-stop-timeout` in the Docker Engine settings). `docker stop --timeout 10` → 10.3 s. Lesson: never rely on a platform's default; set `stop_grace_period` (Compose) / `terminationGracePeriodSeconds` (Kubernetes) on purpose.
 
 **Production checklist preview** (expect warnings; we fix them at M7):
 ```powershell
 docker run --rm portfolio-backend:runtime python manage.py check --deploy
 ```
-- [ ] Warnings such as `security.W004` (HSTS), `W008` (SSL redirect), `W009` (insecure `SECRET_KEY`), `W012`/`W016` (secure cookies). Copy the IDs into §9 Notes; they become M7 tasks. (Also M7: static files for `/admin/` under gunicorn via WhiteNoise + `collectstatic`.)
+- [x] Warnings such as `security.W004` (HSTS), `W008` (SSL redirect), `W009` (insecure `SECRET_KEY`), `W012`/`W016` (secure cookies). Copy the IDs into §9 Notes; they become M7 tasks. (Also M7: static files for `/admin/` under gunicorn via WhiteNoise + `collectstatic`.)
 
 **F3 — `HEALTHCHECK` (🔴 → 🟢 → mutation).** In **base**, right after `EXPOSE 8000`, add:
 ```dockerfile
@@ -386,8 +389,8 @@ docker build --target runtime -t portfolio-backend:runtime backend
 docker run -d --name pb-smoke -p 127.0.0.1:8000:8000 portfolio-backend:runtime
 docker ps --filter name=pb-smoke --format "{{.Names}} {{.Status}}"
 ```
-- [ ] First `(health: starting)`; repeat `docker ps …` after ~15 s → 🟢 `(healthy)`
-- [ ] `docker inspect --format "{{json .State.Health}}" pb-smoke` shows `"ExitCode":0` entries
+- [x] First `(health: starting)`; repeat `docker ps …` after ~15 s → 🟢 `(healthy)`
+- [x] `docker inspect --format "{{json .State.Health}}" pb-smoke` shows `"ExitCode":0` entries
 
 **Prove it can fail:** same image, same healthcheck, but the server never starts (the command is replaced by `sleep infinity`), with faster timings so you don't wait long:
 ```powershell
@@ -399,8 +402,8 @@ docker ps --filter name=pb- --format "{{.Names}} {{.Status}}"
 docker inspect --format "{{range .State.Health.Log}}{{.ExitCode}} {{.Output}}{{end}}" pb-bad
 docker rm -f pb-bad pb-smoke
 ```
-- [ ] 🔴 `pb-bad … (unhealthy)` with `Connection refused` in the log, while `pb-smoke … (healthy)`
-- [ ] Both removed
+- [x] 🔴 `pb-bad … (unhealthy)` with `Connection refused` in the log, while `pb-smoke … (healthy)`
+- [x] Both removed
 
 (The `--health-*` flags only override the timings; the check command still comes from the image.)
 
@@ -436,9 +439,9 @@ docker run --rm portfolio-backend:dev python -c "import pytest, mypy, ruff; prin
 docker run --rm portfolio-backend:runtime python -c "import pytest"
 docker image ls portfolio-backend
 ```
-- [ ] `dev tools ok`
-- [ ] 🔴 (intended) runtime: `No module named 'pytest'`
-- [ ] Sizes: `dev` ______ > `runtime` ______ (mypy alone is big; none of it ships to prod)
+- [x] `dev tools ok`
+- [x] 🔴 (intended) runtime: `No module named 'pytest'`
+- [x] Sizes: `dev` ______ > `runtime` ______ (mypy alone is big; none of it ships to prod)
 
 **F5 — See the layer cache and the lockfile guard work.**
 
@@ -446,13 +449,13 @@ Cache: add a word to the docstring in `config/views.py`, then:
 ```powershell
 docker build --progress=plain --target runtime -t portfolio-backend:runtime backend 2>&1 | Select-String "CACHED|uv sync|COPY \. \."
 ```
-- [ ] The `uv sync` step is **`CACHED`**; only `COPY . .` re-ran. Undo the docstring edit (`git checkout -- backend/config/views.py`).
+- [x] The `uv sync` step is **`CACHED`**; only `COPY . .` re-ran. Undo the docstring edit (`git checkout -- backend/config/views.py`).
 
 Lockfile guard (mutation on purpose): in `backend\pyproject.toml` change `"djangorestframework~=3.18.3"` to `"djangorestframework~=3.18.2"` **without** running `uv lock`, then:
 ```powershell
 docker build --target builder -t pb:builder backend
 ```
-- [ ] 🔴 build fails: `The lockfile at uv.lock needs to be updated, but --locked was provided` → the image can never drift from the lock. Undo: `git checkout -- backend/pyproject.toml` → rebuild → 🟢.
+- [x] 🔴 build fails: `The lockfile at uv.lock needs to be updated, but --locked was provided` → the image can never drift from the lock. Undo: `git checkout -- backend/pyproject.toml` → rebuild → 🟢.
 
 History (what's in each layer, nothing secret):
 ```powershell
@@ -465,7 +468,7 @@ docker image rm pb:builder
 git add backend/Dockerfile backend/.dockerignore
 git ls-files --eol backend/Dockerfile backend/.dockerignore
 ```
-- [ ] Both `i/lf w/lf` (a CRLF Dockerfile breaks `\` line continuations in `RUN`)
+- [x] Both `i/lf w/lf` (a CRLF Dockerfile breaks `\` line continuations in `RUN`)
 
 Checks and commit:
 ```powershell
@@ -477,7 +480,7 @@ cd ..
 git status
 git commit -m "Add backend Dockerfile (multi-stage, uv, non-root, healthcheck)"
 ```
-- [ ] 51 passed · clean · 11 files · committed (`git status` before committing: only the two Docker files staged)
+- [x] 51 passed · clean · 11 files · committed (`git status` before committing: only the two Docker files staged)
 
 ### Part G — Compose: `migrate` + `backend`
 
@@ -559,9 +562,9 @@ docker compose config --quiet
 docker compose config --services
 docker compose config | Select-String "DATABASE_URL"
 ```
-- [ ] `--quiet` prints **nothing** (valid)
-- [ ] Services: `db`, `migrate`, `backend`
-- [ ] `DATABASE_URL: postgres://portfolio:portfolio@db:5432/portfolio` (local dev password only; **never** run `config` like this when real secrets are in `.env`, and never paste its output anywhere)
+- [x] `--quiet` prints **nothing** (valid)
+- [x] Services: `db`, `migrate`, `backend`
+- [x] **Three** `DATABASE_URL: postgres://portfolio:portfolio@db:5432/portfolio` lines: `migrate`, `backend`, and the `x-backend` block itself (`config` prints extension fields too). Local dev password only; **never** run `config` like this when real secrets are in `.env`, and never paste its output anywhere
 
 **Prove the fail-fast:** in `.env`, temporarily put `#` in front of `DJANGO_SECRET_KEY`, run `docker compose config --quiet` → 🔴 `required variable DJANGO_SECRET_KEY is missing a value: set DJANGO_SECRET_KEY in .env` → remove the `#` → 🟢.
 
@@ -571,25 +574,25 @@ docker compose up --build -d
 docker compose ps -a
 docker compose logs migrate
 ```
-- [ ] `migrate`: `No migrations to apply.` (your volume already has the 18 from Step 3) and status **`Exited (0)`**
-- [ ] `db` `(healthy)`; `backend` `(health: starting)` → repeat `docker compose ps` → **`(healthy)`**
+- [x] `migrate`: `No migrations to apply.` (your volume already has the 18 from Step 3) and status **`Exited (0)`**
+- [x] `db` `(healthy)`; `backend` `(health: starting)` → repeat `docker compose ps` → **`(healthy)`**
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/healthz
 docker compose logs backend
 ```
-- [ ] 🟢 `status : ok` — the Part D check is green through Compose
-- [ ] Logs show `Starting development server at http://0.0.0.0:8000/` and `"GET /healthz HTTP/1.1" 200`
+- [x] 🟢 `status : ok` — the Part D check is green through Compose
+- [x] Logs show `Starting development server at http://0.0.0.0:8000/` and `"GET /healthz HTTP/1.1" 200`
 
 **Hot reload:** keep a second terminal on `docker compose logs -f backend`. In `backend\config\views.py` temporarily change the response to `{"status": "ok", "reload": "works"}` and save.
-- [ ] Log: `/app/config/views.py changed, reloading.` then `Starting development server…`
-- [ ] `Invoke-RestMethod http://127.0.0.1:8000/healthz` shows `reload : works`
+- [x] Log: `/app/config/views.py changed, reloading.` then `Starting development server…`
+- [x] `Invoke-RestMethod http://127.0.0.1:8000/healthz` shows `reload : works`
 - [ ] Revert (`git checkout -- backend/config/views.py`), see it reload again, Ctrl + C the log follower
 
 **Tests inside the container** (Linux, Python 3.13.N, Postgres via `db`):
 ```powershell
 docker compose run --rm backend pytest
 ```
-- [ ] **51 passed** — same suite, different OS, different DB host. (`run` starts `db`/`migrate` if needed, doesn't publish ports, `--rm` deletes the container afterwards.) If you see a permission error writing `.pytest_cache`, add `-p no:cacheprovider` and note it in §9.
+- [x] **51 passed** — same suite, different OS, different DB host. (`run` starts `db`/`migrate` if needed, doesn't publish ports, `--rm` deletes the container afterwards.) If you see a permission error writing `.pytest_cache`, add `-p no:cacheprovider` and note it in §9.
 
 Optional, same idea: `docker compose run --rm backend ruff check .` · `docker compose run --rm backend mypy .` → same results as on Windows.
 
@@ -599,7 +602,7 @@ docker compose down
 docker compose up -d
 docker compose ps -a
 ```
-- [ ] Containers recreated; data kept (named volume); `migrate` again `No migrations to apply.` → `Exited (0)`; `backend` healthy. (`down -v` would delete the DB: don't.)
+- [x] Containers recreated; data kept (named volume); `migrate` again `No migrations to apply.` → `Exited (0)`; `backend` healthy. (`down -v` would delete the DB: don't.)
 
 **Prove the gate** (optional mutation): `docker compose run --rm --no-deps -e DATABASE_URL=postgres://portfolio:wrong@db:5432/portfolio migrate` → 🔴 `password authentication failed` and a non-zero exit. In a real `up`, that exit code would keep `backend` from starting.
 
@@ -611,7 +614,7 @@ uv run ruff check .
 uv run mypy .
 cd ..
 ```
-- [ ] 51 passed · clean · 11 files
+- [x] 51 passed · clean · 11 files
 
 Commit:
 ```powershell
@@ -622,7 +625,7 @@ git commit -m "Run backend and migrations in Compose (dev target, hot reload, he
 git log --oneline -5
 git push
 ```
-- [ ] `i/lf w/lf` · messages checked **before** `git push` · pushed
+- [x] `i/lf w/lf` · messages checked **before** `git push` · pushed
 
 ### Part H — Tell Claude "check"
 
@@ -630,10 +633,10 @@ Claude reads `D:\portfolio` (read-only): `backend/Dockerfile`, `backend/.dockeri
 
 ### Part I — Docs
 
-- [ ] Fill in §9 Notes below (sizes, `check --deploy` IDs, anything that went differently) and copy this file into `docs/tasks/step-04-docker.md`
-- [ ] `docs/PROGRESS.md`: tick Step 4; **Now** = Step 4b (Vault); §3 machines (base image `python:3.13.N-slim-trixie`); §4 layout (`Dockerfile`, `.dockerignore`); §6 cheat-sheet (commands below); §7 done list; §12 talking points
-- [ ] `docs/testing-map.md`: **Smoke** row → ✅ Step 4 (container healthcheck + `/healthz` through gunicorn); add "tests run in the container" under §6
-- [ ] `git commit -m "Docs: Step 4 (backend in Docker) done"` → `git push`
+- [x] Fill in §9 Notes below (sizes, `check --deploy` IDs, anything that went differently) and copy this file into `docs/tasks/step-04-docker.md`
+- [x] `docs/PROGRESS.md`: tick Step 4; **Now** = Step 4b (Vault); §3 machines (base image `python:3.13.N-slim-trixie`); §4 layout (`Dockerfile`, `.dockerignore`); §6 cheat-sheet (commands below); §7 done list; §12 talking points
+- [x] `docs/testing-map.md`: **Smoke** row → ✅ Step 4 (container healthcheck + `/healthz` through gunicorn); add "tests run in the container" under §6
+- [x] `git commit -m "Docs: Step 4 (backend in Docker) done"` → `git push`
 
 Cheat-sheet additions:
 ```powershell
@@ -648,11 +651,11 @@ docker build --check backend          # lint the Dockerfile
 
 ### Part J — Laptop (next time you use it)
 
-- [ ] `cd E:\portfolio` → `git status` clean → `git pull`
-- [ ] `Get-Service *postgres*` → the native PG 17 service is still **Stopped** (it would steal 5432)
-- [ ] `docker compose up --build -d` → `docker compose ps -a` → `backend (healthy)`, `migrate Exited (0)`
-- [ ] `Invoke-RestMethod http://127.0.0.1:8000/healthz` → ok
-- [ ] `docker compose run --rm backend pytest` → **51 passed** · `cd backend; uv sync; uv run pytest` → 51 passed
+- [x] `cd E:\portfolio` → `git status` clean → `git pull`
+- [x] `Get-Service *postgres*` → the native PG 17 service is still **Stopped** (it would steal 5432)
+- [x] `docker compose up --build -d` → `docker compose ps -a` → `backend (healthy)`, `migrate Exited (0)`
+- [x] `Invoke-RestMethod http://127.0.0.1:8000/healthz` → ok
+- [x] `docker compose run --rm backend pytest` → **51 passed** · `cd backend; uv sync; uv run pytest` → 51 passed
 
 ## 6. Done when
 
@@ -685,10 +688,28 @@ docker build --check backend          # lint the Dockerfile
 - **Bind mount vs named volume:** source code (live edits) vs data (Docker-managed); a mount hides the image's path → venv outside `/app`.
 - **Config as code, tested:** `docker build --check`, `docker compose config --quiet`, `${VAR:?}` fail-fast, mutation runs on the healthcheck and lockfile.
 - **12-factor in practice:** config from env (`WEB_CONCURRENCY`, `DATABASE_URL`), logs to stdout, disposable processes (fast start, graceful stop), dev/prod parity.
+- **Grace periods:** measured 3 s default here; exec form → 0.64 s / exit 0, shell form → whole period / exit 137. Exit codes: 0 ok, 1 error, 125 docker CLI, 128+N signal (137 SIGKILL/OOM, 143 SIGTERM).
+- **Dependency upgrade surprise:** gunicorn 25.1+ control socket vs non-root/no-home → `--no-control-socket` (documented flag, least privilege).
+- **Supply chain:** image manifest identical after a comments-only change (reproducible layers); manifest list differs because of the provenance attestation. Production: SBOM + SLSA provenance + signing (cosign / GitHub attestations), admission policy (Kyverno `verifyImages`), deploy by digest.
+- **Health-probe log noise:** the Docker healthcheck writes a `/healthz` access line every 10 s; in production, filter or sample probe paths.
+- **Compose networking:** per-project network (`portfolio_default`, `db` → `172.18.0.2`) vs default bridge (`172.17.0.1` gateway seen by gunicorn).
 
 ## 9. Notes / issues during this step
 
-- Base image pinned: `python:3.13.__-slim-trixie` · uv image: `0.13.__`
-- Image sizes: runtime ____ · dev ____
-- `check --deploy` warnings: ____
-- (anything that behaved differently from this file)
+- Base image pinned: `python:3.13.18-slim-trixie` (digest `sha256:168d3a5d…`) · uv image `0.13.15` (digest `sha256:9e1afff0…`). Host Python is 3.13.17 (fine: `==3.13.*`).
+- Image sizes (disk / compressed): runtime **265 MB / 57.8 MB** · dev **403 MB / 90.3 MB** · python base 178 MB / 45.3 MB. Venv layer 73.5 MB, code layer 102 kB; no uv layer in runtime (`docker history`).
+- `check --deploy` warnings: not run yet → do it before M7.
+- Docker on PC is newer than PROGRESS said: Engine **29.10.1**, Compose **v5.8.1** (builds go through Buildx Bake). Shell is **Windows PowerShell 5.1** (`utf8NoBOM` missing; `ΓÇª` mojibake in `docker history`).
+- Part B: pasted task file had a space on every blank line + no final newline. `git show --check` 🔴 → fixed → amended, but `8dc3ba1` was already pushed → `git reset --soft origin/main` + new commit `0dc0e45` (no force push). EditorConfig **does** add final newlines (hex test: `0A`); the paste was the cause.
+- Part E: first measurement **147.6 MB** context. A second build reported 1.04 MB **without** a `.dockerignore` (BuildKit incremental context sync) → the `ls` effect check caught it. With `.dockerignore`: ~0.5 kB. Gotcha proven: bare `__pycache__/` matches only at the root (🔴 `config/__pycache__` back) → `**/` 🟢. PS 5.1 edit via `[IO.File]::WriteAllText(…, [Text.UTF8Encoding]::new($false))` (no BOM; 485 bytes before and after).
+- A filtered pipe hid a typo (`--progtress`): silence ≠ success; check `$LASTEXITCODE` right after the command.
+- F2: `-gid` (one dash → `-g id`) and `--gid` with no value → `groupadd: invalid group ID 'id'`, exit 3. `docker build --check` can't catch tool-argument errors.
+- F2: gunicorn 27.0.1 control socket `Permission denied: '/home/app'` → `--no-control-socket`.
+- F2: `/` → plain 404 page (DEBUG=False); client IP `172.17.0.1` (bridge gateway, NAT).
+- F2: shutdown — exec form 0.64 s / exit 0; shell form 3.4 s / exit 137; daemon default grace **3 s** (see Part F2).
+- F3: `pb-bad` (`sleep infinity`) → `(unhealthy)`, `Connection refused`; Docker keeps the last 5 health results.
+- F5: cache — only `COPY . .` reran after a code edit; `--locked` 🔴 `Requirements … changed from ~=3.18.3 to ~=3.18.2` → revert → layers CACHED again (cache keyed on content).
+- Formatting-only Dockerfile tidy: all CACHED and **identical image manifests** (`d3c85d23…` dev, `5014351e…` runtime).
+- G: `docker compose run … pytest` → 51 passed on linux / 3.13.18 / `db:5432`. Reloader fired 4× for edit + revert (editors may write a file more than once per save).
+- G8: wrong password → `password authentication failed` (password not printed) → exit **1** → the gate would block `backend`.
+- G7: `down` removed the db container too; the new one still had all migrations → data lives in the `pgdata` volume.
